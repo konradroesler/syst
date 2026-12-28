@@ -109,7 +109,12 @@ Version 1 uses free daily data only. IBKR price history is not part of the free 
 r^{(L)}_t = L\,r_t - (L-1)\,\frac{f_t + s}{252} - \frac{\mathrm{TER}}{252}
 ```
 
-Here L is the leverage factor, r the index’s daily total return, f the overnight rate and s a financing spread fitted to the real ETF after 2009. The result is then converted to EUR. If the simulation misses the real ETF by more than 1 percentage point a year after 2009, it is not used.
+Here L is the leverage factor, r the index’s daily total return, f the overnight rate and s a financing spread. The result is then converted to EUR. EUR history starts in 1999, because the euro and its reference rate do not exist before then.
+
+**Testing the simulation.** The spread is fitted to the real ETF from its launch in 2009 to 2016 and tested on 2017–2023, because a spread fitted on the test years would make the gap small by construction. If the simulated and real annualised returns over 2017–2023 differ by more than 1 percentage point, the simulation is not used. The gap of each single year is reported as well.
+
+- **Index mismatch counts.** The simulation uses the S&P 500 and the ETF tracks MSCI USA. The limit includes that difference, because the backtest has it too. It is also reported separately if MSCI USA data is available.
+- **2024–2026 is not used**, neither for the fit nor for the test.
 
 ## Research and first strategy
 
