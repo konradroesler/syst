@@ -1,0 +1,15 @@
+# System settings. Reference: docs/settings.md
+
+# Broker commission as a fraction of the order value. Range 0-0.05.
+# IBKR's published rate for European ETFs is 0.05%.
+commission_rate = 0.0005
+
+# Smallest commission per order, in EUR. Range 0-100.
+# At EUR 1,000 this minimum, not the rate, is what an order really costs.
+commission_min_eur = 1.25
+
+# Exchange fee per order, in EUR. Range 0-100. An assumption, not a published price.
+exchange_fee_eur = 0.20
+
+# Expected loss against the opening price, per side, as a fraction. Range 0-0.05.
+slippage_rate = 0.001

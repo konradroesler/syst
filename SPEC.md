@@ -186,6 +186,10 @@ Settings live in three TOML files: `system.toml`, `account.toml` and one file pe
 | `order_time` | 09:05 | 09:00–17:00 | System |
 | `entry_cancel_time` | 09:30 | After `order_time` | System |
 | `max_daily_move_check` | 15% | 5–50% | System |
+| `commission_rate` | 0.05% of order value | 0–5% | System |
+| `commission_min_eur` | 1.25 | 0–100 | System |
+| `exchange_fee_eur` | 0.20 | 0–100 | System |
+| `slippage_rate` | 0.1% per side | 0–5% | System |
 | `capital_cap_eur` | 1,000 | Above 0 | Account |
 | `allow_short` | false | true, false | Account |
 | `allow_margin` | false | true, false | Account |

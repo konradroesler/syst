@@ -1,0 +1,46 @@
+[project]
+name = "trading"
+version = "0.1.0"
+description = "Daily-frequency trading system: research, backtest, paper and live"
+requires-python = "==3.13.*"
+dependencies = [
+  "msgspec>=0.21.1",
+  "nautilus-trader==1.231.0",
+]
+
+[dependency-groups]
+dev = ["mypy", "pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/trading"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+# DTZ forbids naive datetimes, BLE and S110 forbid swallowed exceptions.
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "DTZ", "BLE", "S110", "ANN"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config"
+xfail_strict = true
+
+# NautilusTrader ships no type information, so its classes are untyped to mypy.
+[[tool.mypy.overrides]]
+module = "nautilus_trader.*"
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[[tool.mypy.overrides]]
+module = ["trading.execution.pipeline", "trading.execution.simulated"]
+disallow_subclassing_any = false

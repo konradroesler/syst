@@ -1,0 +1,19 @@
+# Account limits. No strategy can loosen them. Reference: docs/settings.md
+
+# Capital the system may use, in EUR. Above 0. Real money starts at this size.
+capital_cap_eur = 1000
+
+# Allow short positions. Off: version 1 is long-only.
+allow_short = false
+
+# Largest sum of absolute position values, as a fraction of equity. Range 0-1.
+# Above 1 would mean borrowing.
+max_gross_weight = 1.0
+
+# Same sum, with each position multiplied by its leverage factor. Range 0-3.
+# 2.0 allows a full position in a 2x ETF.
+max_effective_exposure = 2.0
+
+# Smallest entry, in EUR. 0 or more. Exits are never blocked by it.
+# Below about EUR 400 the minimum commission costs too much of the trade.
+min_order_eur = 400

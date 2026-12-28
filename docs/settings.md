@@ -1,0 +1,39 @@
+# Settings reference
+
+Settings live in `config/`. Every setting must be present: an unknown name, a missing name or a
+value outside its range stops the program at startup. "Default" is the value in the example file.
+
+Only settings that already do something are listed. The rest of the table in `SPEC.md` is added
+together with the feature it controls.
+
+## `system.toml`
+
+| Setting | Default | Unit | Allowed | Why |
+| --- | --- | --- | --- | --- |
+| `commission_rate` | 0.0005 | fraction of order value | 0 to 0.05 | IBKR's rate for European ETFs |
+| `commission_min_eur` | 1.25 | EUR per order | 0 to 100 | Dominates the cost of a small order |
+| `exchange_fee_eur` | 0.20 | EUR per order | 0 to 100 | Assumed, not a published price |
+| `slippage_rate` | 0.001 | fraction of order value, per side | 0 to 0.05 | Expected loss against the opening price |
+
+An order costs `max(commission_rate x value, commission_min_eur) + exchange_fee_eur +
+slippage_rate x value`, rounded up to a cent.
+
+## `account.toml`
+
+| Setting | Default | Unit | Allowed | Why |
+| --- | --- | --- | --- | --- |
+| `capital_cap_eur` | 1000 | EUR | above 0 | Starting capital of a backtest |
+| `allow_short` | false | | true, false | Version 1 is long-only |
+| `max_gross_weight` | 1.0 | fraction of equity | 0 to 1 | Above 1 would mean borrowing |
+| `max_effective_exposure` | 2.0 | fraction of equity | 0 to 3 | Gross weight times leverage factor |
+| `min_order_eur` | 400 | EUR | 0 or more | Avoids entries that mostly pay commission |
+
+`min_order_eur` applies to anything that enlarges a position, never to exits. Small daily top-ups
+of an existing position are therefore skipped too.
+
+## `strategies/example.toml`
+
+| Setting | Default | Unit | Allowed | Why |
+| --- | --- | --- | --- | --- |
+| `average_days` | 20 | trading days | 2 to 400 | Short, so the example trades often |
+| `target_weight` | 0.95 | fraction of equity | 0 to 1 | Leaves cash for a higher opening price |

@@ -1,0 +1,18 @@
+# Environments and caches
+.venv/
+.direnv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+result
+result-*
+
+# Private: never in this repository
+.env*
+*.sqlite*
+*.db
+*.parquet
+/data/
+/ledger/
+/reports/

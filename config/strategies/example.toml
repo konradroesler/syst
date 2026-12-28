@@ -1,0 +1,9 @@
+# Example strategy: hold while the last close is above its average.
+# It demonstrates the interface and is not meant to make money. Reference: docs/settings.md
+
+# Length of the average, in trading days. Range 2-400. Short, so that it trades often.
+average_days = 20
+
+# Fraction of equity to hold when invested. Range 0-1.
+# Below 1 so that an opening price above the last close is still affordable.
+target_weight = 0.95
