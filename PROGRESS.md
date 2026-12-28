@@ -1,13 +1,13 @@
 # Progress
 
-**Current milestone:** 1, Foundation (built, waiting for acceptance)
-**Next step:** Konrad reviews and runs the acceptance test: `nix develop -c just check`
+**Current milestone:** 2, Data (not started)
+**Next step:** break milestone 2 into tasks
 
 ## Milestones
 
 A milestone is ticked only after Konrad has run its acceptance test.
 
-- [ ] **1 Foundation:** one command runs all tests and the example backtest on the NixOS laptop
+- [x] **1 Foundation:** one command runs all tests and the example backtest on the NixOS laptop
 - [ ] **2 Data:** corrupted test data is rejected; the simulated ETF stays within 1 percentage point a year of the real one
 - [ ] **3 Research:** one command produces a report with pass or fail for each criterion
 - [ ] **4 Risk, approval, ledger:** every row of the spec's risk table has been triggered in a test
@@ -16,11 +16,7 @@ A milestone is ticked only after Konrad has run its acceptance test.
 
 ## Current tasks
 
-- [x] Create the repository; add `CLAUDE.md`, `PROGRESS.md` and `SPEC.md`
-- [x] Nix flake with development shell
-- [x] NautilusTrader installs and imports on NixOS (fallback: container)
-- [x] `just check`: format, lint, types, tests
-- [x] Example strategy and `just backtest`
+None yet: milestone 2 still has to be broken into tasks.
 
 ## Open questions
 
@@ -40,5 +36,6 @@ Newest first: date, decision, reason.
 
 Newest first, one or two lines per session: what changed, what is untested.
 
+- 2026-12-28: Milestone 1 accepted by Konrad.
 - 2026-12-28: Flake, `just check`, example strategy and backtest on synthetic prices, with minimal sizing, risk and approval stages. Untested: more than one instrument in the engine, real data, IBKR. Trial log is still missing (milestone 3).
 - 2026-12-27: Spec v0.1, `CLAUDE.md` and `PROGRESS.md` written. No code yet.
