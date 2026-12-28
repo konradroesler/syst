@@ -21,6 +21,14 @@ test *args:
 backtest strategy:
     @uv run python -m trading.research.backtest {{ strategy }}
 
+# Download and check all series up to 2023; `--include-locked` adds the years research may not use
+download *args:
+    @uv run python -m trading.data.download {{ args }}
+
+# Compare the simulated 2x ETF with the real one (milestone 2 acceptance)
+check-simulation *args:
+    @uv run python -m trading.research.simulation {{ args }}
+
 # Apply formatting and safe lint fixes
 fix:
     ruff check --fix .
