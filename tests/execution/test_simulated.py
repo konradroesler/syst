@@ -5,10 +5,16 @@ from decimal import Decimal
 from pathlib import Path
 
 import msgspec
+import pyarrow as pa
 import pytest
 
 from trading.config.settings import AccountSettings, ExampleStrategySettings, SystemSettings, load
-from trading.data.synthetic import DailyPrice, random_walk
+from trading.data.daily_prices import DailyPrice, to_daily_prices
+from trading.data.research import ResearchData
+from trading.data.review import Review
+from trading.data.series import ETF_2X, SERIES
+from trading.data.store import Store
+from trading.data.synthetic import random_walk
 from trading.execution.simulated import BacktestResult, run_backtest
 from trading.strategy.base import Decision, Strategy
 from trading.strategy.example import ExampleStrategy
@@ -111,3 +117,24 @@ def test_orders_go_through_the_risk_check() -> None:
 def test_an_order_the_account_cannot_pay_for_stops_the_run() -> None:
     with pytest.raises(RuntimeError, match="denied"):
         run(flat_days((50, 50), (60, 60)), Always(1.0))
+
+
+def test_stored_prices_run_through_the_engine(tmp_path: Path) -> None:
+    store, now = Store(tmp_path), datetime(2020, 1, 1, tzinfo=UTC)
+    days = [date(2015, 1, 5), date(2015, 1, 6), date(2024, 1, 2)]
+    table = pa.table({"day": days, "open": [1.1, 1.1281, 9.0], "close": [1.25, 1.3, 9.0]})
+    file = store.save_raw(SERIES[ETF_2X], table, now)
+    snapshot = store.create_snapshot({ETF_2X: file}, now)
+    rows = ResearchData(store, snapshot, Review(), unlocked=False).series(ETF_2X)
+
+    result = run_backtest(
+        strategy=Always(0.5),
+        prices=to_daily_prices(rows, decimals=4),
+        account=ACCOUNT,
+        system=SYSTEM,
+        leverage_factor=Decimal(2),
+        price_decimals=4,
+    )
+    (fill,) = result.fills
+    assert (fill.quantity, fill.price) == (400, Decimal("1.1281"))
+    assert len(result.equity_curve) == 2  # the locked day never reaches the engine

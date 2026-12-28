@@ -1,0 +1,45 @@
+# Reviewed corrections and exceptions for downloaded data. Reference: docs/settings.md
+#
+# Raw files are never changed; corrections are applied on reading. An exception lets known
+# failures of one check pass. Add one only after looking at the days, and say what you found.
+
+[[split]]
+series = "etf_2x"
+before = 2013-01-02
+divide_by = 300.0
+reason = """
+The fund split 300:1 on 2023-10-10. Yahoo adjusted the earlier prices back to 2013-01-02 only,
+which looks like a fall of 99.6% on that day. After the correction the prices agree with the
+fund's Paris listing (CL2.PA)."""
+
+[[accepted]]
+series = "etf_2x"
+check = "missing_day"
+first = 2010-03-04
+last = 2011-12-31
+count = 34
+reason = "Scattered days without a Yahoo price in the first two years. Only the spread fit uses them."
+
+[[accepted]]
+series = "etf_2x"
+check = "missing_day"
+first = 2012-10-03
+last = 2013-10-03
+count = 2
+reason = "3 October 2012 and 2013, a German public holiday."
+
+[[accepted]]
+series = "etf_2x"
+check = "missing_day"
+first = 2014-11-03
+last = 2014-12-03
+count = 23
+reason = "One gap of 23 trading days on Yahoo. Only the spread fit uses this period."
+
+[[accepted]]
+series = "etf_2x"
+check = "daily_move"
+first = 2020-03-12
+last = 2020-03-24
+count = 2
+reason = "Real: the Covid crash (12 March) and rebound (24 March). The Paris listing moved alike."

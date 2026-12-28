@@ -2,16 +2,10 @@
 
 import math
 import random
-from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
-
-@dataclass(frozen=True)
-class DailyPrice:
-    day: date
-    open: Decimal
-    close: Decimal
+from trading.data.daily_prices import DailyPrice
 
 
 def random_walk(*, seed: int, days: int, start: date = date(2015, 1, 1)) -> list[DailyPrice]:

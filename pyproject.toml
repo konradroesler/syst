@@ -41,7 +41,7 @@ xfail_strict = true
 
 # These ship no type information, so they are untyped to mypy.
 [[tool.mypy.overrides]]
-module = ["exchange_calendars.*", "nautilus_trader.*", "pyarrow.*", "yfinance.*"]
+module = ["exchange_calendars.*", "nautilus_trader.*", "pandas.*", "pyarrow.*", "yfinance.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
 

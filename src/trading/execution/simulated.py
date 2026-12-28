@@ -20,7 +20,7 @@ from nautilus_trader.model.orders import Order
 
 from trading.approval.base import BacktestApprover
 from trading.config.settings import AccountSettings, SystemSettings
-from trading.data.synthetic import DailyPrice
+from trading.data.daily_prices import DailyPrice
 from trading.execution.costs import order_cost_eur
 from trading.execution.pipeline import EquityPoint, Pipeline
 from trading.strategy.base import Strategy
@@ -28,7 +28,6 @@ from trading.strategy.base import Strategy
 XETRA_ZONE = ZoneInfo("Europe/Berlin")
 XETRA_OPEN = time(9, 0)
 XETRA_CLOSE = time(17, 30)
-PRICE_DECIMALS = 2
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 # Shares printed at each open and close. Far more than the account can trade.
 _PRINT_SIZE = Quantity.from_int(1_000_000)
@@ -71,6 +70,7 @@ def run_backtest(
     system: SystemSettings,
     symbol: str = "EXAMPLE",
     leverage_factor: Decimal = Decimal(1),
+    price_decimals: int = 2,
 ) -> BacktestResult:
     """Decide on completed days, fill at the next open, start with `capital_cap_eur`."""
     venue = Venue("XETR")
@@ -78,8 +78,8 @@ def run_backtest(
         instrument_id=InstrumentId(Symbol(symbol), venue),
         raw_symbol=Symbol(symbol),
         currency=EUR,
-        price_precision=PRICE_DECIMALS,
-        price_increment=Price(Decimal(1).scaleb(-PRICE_DECIMALS), PRICE_DECIMALS),
+        price_precision=price_decimals,
+        price_increment=Price(Decimal(1).scaleb(-price_decimals), price_decimals),
         lot_size=Quantity.from_int(1),
         ts_event=0,
         ts_init=0,
@@ -106,8 +106,8 @@ def run_backtest(
             bar_execution=False,
         )
         engine.add_instrument(instrument)
-        engine.add_data([_opening_trade(instrument.id, p) for p in prices])
-        engine.add_data([_daily_bar(bar_type, p) for p in prices])
+        engine.add_data([_opening_trade(instrument, p) for p in prices])
+        engine.add_data([_daily_bar(instrument, bar_type, p) for p in prices])
         engine.add_strategy(pipeline)
         engine.run()
         fills = [
@@ -136,15 +136,11 @@ def _nanos(day: date, at: time) -> int:
     return (moment - _EPOCH) // timedelta(microseconds=1) * 1000
 
 
-def _price(value: Decimal) -> Price:
-    return Price(value, PRICE_DECIMALS)
-
-
-def _opening_trade(instrument_id: InstrumentId, price: DailyPrice) -> TradeTick:
+def _opening_trade(instrument: Instrument, price: DailyPrice) -> TradeTick:
     ts = _nanos(price.day, XETRA_OPEN)
     return TradeTick(
-        instrument_id=instrument_id,
-        price=_price(price.open),
+        instrument_id=instrument.id,
+        price=Price(price.open, instrument.price_precision),
         size=_PRINT_SIZE,
         aggressor_side=AggressorSide.NO_AGGRESSOR,
         trade_id=TradeId(price.day.isoformat()),
@@ -153,9 +149,10 @@ def _opening_trade(instrument_id: InstrumentId, price: DailyPrice) -> TradeTick:
     )
 
 
-def _daily_bar(bar_type: BarType, price: DailyPrice) -> Bar:
+def _daily_bar(instrument: Instrument, bar_type: BarType, price: DailyPrice) -> Bar:
     ts = _nanos(price.day, XETRA_CLOSE)
-    opening, close = _price(price.open), _price(price.close)
+    decimals = instrument.price_precision
+    opening, close = Price(price.open, decimals), Price(price.close, decimals)
     return Bar(
         bar_type=bar_type,
         open=opening,

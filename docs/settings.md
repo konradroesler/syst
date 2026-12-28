@@ -41,3 +41,13 @@ of an existing position are therefore skipped too.
 | --- | --- | --- | --- | --- |
 | `average_days` | 20 | trading days | 2 to 400 | Short, so the example trades often |
 | `target_weight` | 0.95 | fraction of equity | 0 to 1 | Leaves cash for a higher opening price |
+
+## `data_review.toml`
+
+Not settings but decisions: known errors in downloaded data, each with a reason. Both lists may be
+empty. `docs/runbook.md` explains when to add an entry.
+
+| Entry | Fields | Effect |
+| --- | --- | --- |
+| `[[split]]` | `series`, `before`, `divide_by`, `reason` | Divides prices before that day, on reading |
+| `[[accepted]]` | `series`, `check`, `first`, `last`, `count`, `reason` | Lets up to `count` failures of one check pass in that period; if there are more, none pass |
