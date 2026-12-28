@@ -644,6 +644,7 @@ dependencies = [
     { name = "exchange-calendars" },
     { name = "msgspec" },
     { name = "nautilus-trader" },
+    { name = "pyarrow" },
     { name = "yfinance" },
 ]
 
@@ -659,6 +660,7 @@ requires-dist = [
     { name = "exchange-calendars", specifier = ">=4.13.4" },
     { name = "msgspec", specifier = ">=0.21.1" },
     { name = "nautilus-trader", specifier = "==1.231.0" },
+    { name = "pyarrow", specifier = ">=25.0.0" },
     { name = "yfinance", specifier = ">=1.9.0" },
 ]
 

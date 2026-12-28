@@ -12,6 +12,7 @@ from typing import Annotated
 import msgspec
 from msgspec import Meta
 
+from trading.data.checks import CheckLimits
 from trading.risk.check import RiskLimits
 
 
@@ -24,6 +25,17 @@ class SystemSettings(_Settings, frozen=True):
     commission_min_eur: Annotated[float, Meta(ge=0, le=100)]
     exchange_fee_eur: Annotated[float, Meta(ge=0, le=100)]
     slippage_rate: Annotated[float, Meta(ge=0, le=0.05)]
+    max_daily_move_check: Annotated[float, Meta(ge=0.05, le=0.5)]
+    max_unchanged_closes: Annotated[int, Meta(ge=2, le=20)]
+    max_history_change: Annotated[float, Meta(ge=0, le=0.01)]
+    research_unlocked: bool
+
+    def check_limits(self) -> CheckLimits:
+        return CheckLimits(
+            max_daily_move=self.max_daily_move_check,
+            max_unchanged_closes=self.max_unchanged_closes,
+            max_history_change=self.max_history_change,
+        )
 
 
 class AccountSettings(_Settings, frozen=True):

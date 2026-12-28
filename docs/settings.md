@@ -14,6 +14,10 @@ together with the feature it controls.
 | `commission_min_eur` | 1.25 | EUR per order | 0 to 100 | Dominates the cost of a small order |
 | `exchange_fee_eur` | 0.20 | EUR per order | 0 to 100 | Assumed, not a published price |
 | `slippage_rate` | 0.001 | fraction of order value, per side | 0 to 0.05 | Expected loss against the opening price |
+| `max_daily_move_check` | 0.15 | fraction per day | 0.05 to 0.5 | Larger moves are usually bad data |
+| `max_unchanged_closes` | 5 | days in a row | 2 to 20 | A longer run means a source that stopped updating |
+| `max_history_change` | 0.0001 | fraction | 0 to 0.01 | Tolerates rounding, not rewritten history |
+| `research_unlocked` | false | | true, false | Opens 2024 and later to research, once |
 
 An order costs `max(commission_rate x value, commission_min_eur) + exchange_fee_eur +
 slippage_rate x value`, rounded up to a cent.

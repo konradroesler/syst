@@ -1,12 +1,18 @@
 from decimal import Decimal
+from pathlib import Path
 
+import msgspec
 import pytest
 
-from trading.config.settings import SystemSettings
+from trading.config.settings import SystemSettings, load
 from trading.execution.costs import order_cost_eur
 
-SETTINGS = SystemSettings(
-    commission_rate=0.0005, commission_min_eur=1.25, exchange_fee_eur=0.2, slippage_rate=0.001
+SETTINGS = msgspec.structs.replace(
+    load(Path(__file__).parents[2] / "config" / "system.toml", SystemSettings),
+    commission_rate=0.0005,
+    commission_min_eur=1.25,
+    exchange_fee_eur=0.2,
+    slippage_rate=0.001,
 )
 
 

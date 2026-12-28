@@ -13,3 +13,19 @@ exchange_fee_eur = 0.20
 
 # Expected loss against the opening price, per side, as a fraction. Range 0-0.05.
 slippage_rate = 0.001
+
+# Largest believable change of a close in one day, as a fraction. Range 0.05-0.5.
+# Larger moves are usually bad data. Real ones are accepted in data_review.toml.
+max_daily_move_check = 0.15
+
+# Most days in a row with exactly the same close. Range 2-20.
+# A longer run usually means the source stopped updating.
+max_unchanged_closes = 5
+
+# Largest change of an already stored value, as a fraction. Range 0-0.01.
+# Above 0 only to tolerate rounding by the source.
+max_history_change = 0.0001
+
+# Opens the years from 2024 to research. true or false. Only Konrad changes this, once, after
+# one strategy variant has been chosen.
+research_unlocked = false

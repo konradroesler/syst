@@ -8,6 +8,7 @@ dependencies = [
   "exchange-calendars>=4.13.4",
   "msgspec>=0.21.1",
   "nautilus-trader==1.231.0",
+  "pyarrow>=25.0.0",
   "yfinance>=1.9.0",
 ]
 
@@ -38,9 +39,9 @@ testpaths = ["tests"]
 addopts = "--strict-markers --strict-config"
 xfail_strict = true
 
-# NautilusTrader ships no type information, so its classes are untyped to mypy.
+# These ship no type information, so they are untyped to mypy.
 [[tool.mypy.overrides]]
-module = "nautilus_trader.*"
+module = ["exchange_calendars.*", "nautilus_trader.*", "pyarrow.*", "yfinance.*"]
 ignore_missing_imports = true
 follow_imports = "skip"
 
