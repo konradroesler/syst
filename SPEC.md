@@ -175,7 +175,7 @@ The 20% drawdown limit triggers an exit, but it cannot guarantee a maximum loss 
 
 | Event | Response |
 | --- | --- |
-| Equity 20% below its peak | Propose exits for everything, block entries until you reset manually |
+| Equity 20% below its peak | Exit everything, block entries until you reset manually |
 | Equity down 5% in one day | Block new entries for the next run |
 | Order would exceed an exposure limit | Reduce it, or block it if too small |
 | Data check fails | Block entries, alert |
@@ -187,9 +187,11 @@ The 20% drawdown limit triggers an exit, but it cannot guarantee a maximum loss 
 
 **Order of precedence:** a freeze beats everything, then risk limits, then your approval, then the strategy.
 
-**Deposits and withdrawals** are excluded from drawdown, so adding money cannot hide a loss.
+**A drawdown exit cannot be rejected.** You are told about it like about any exit, but it goes out at 09:05 whatever you answer. Only `/stop` halts it. In a backtest nobody can reset the block, so it lasts until the end of the test year.
 
-**Telegram** accepts commands only from your account. Each approval button works once and only for the exact order shown.
+**Deposits and withdrawals** are excluded from drawdown, so adding money cannot hide a loss. You record each one with a command. An unrecorded one is a difference between ledger and broker and freezes the system.
+
+**Telegram** accepts commands only from your account. Each approval button works once and only for the exact order shown. If Telegram cannot be reached, that counts as no answer: entries expire and exits go out at 09:05. The failure is logged, and you are alerted once Telegram is back.
 
 ## Settings
 

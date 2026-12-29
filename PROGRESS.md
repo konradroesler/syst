@@ -1,7 +1,7 @@
 # Progress
 
-**Current milestone:** 4, Risk, approval, ledger (planned)
-**Next step:** Konrad answers the milestone 4 questions below, then task 1
+**Current milestone:** 4, Risk, approval, ledger
+**Next step:** milestone 4, task 1: how the daily run executes orders
 
 ## Milestones
 
@@ -16,7 +16,7 @@ A milestone is ticked only after Konrad has run its acceptance test.
 
 ## Current tasks
 
-Milestone 4, draft. In order; each is one reviewable change. Everything in `risk/`, `approval/` and `execution/` starts with a failing test. No real broker and no real money: orders go to a simulated broker.
+Milestone 4. In order; each is one reviewable change. Everything in `risk/`, `approval/` and `execution/` starts with a failing test. No real broker and no real money: orders go to a simulated broker.
 
 - [ ] 1. Decide how the daily run executes orders: try NautilusTrader's live node with its simulated execution, including restart, reconciliation and order queries. Use it if it covers the risk table, otherwise put a small broker interface around it. Write down the decision
 - [ ] 2. One shared function for a day's decision (strategy, sizing, risk), used by the backtest and the daily run. Test: replaying a day gives the same orders
@@ -38,16 +38,13 @@ Not covered: IBKR, the systemd timer, backups and the weekly dummy strategy come
 
 ## Open questions
 
-1. Can a drawdown exit be rejected? The risk table says "propose exits", but the order of precedence puts risk limits above approval.
-2. When may a backtest buy again after the 20% drawdown exit? Live, only Konrad resets it.
-3. How does the system learn about deposits and withdrawals?
-4. Telegram: a library, or a small client on Python's standard library?
-5. What happens when Telegram cannot be reached?
+- None
 
 ## Decisions
 
 Newest first: date, decision, reason.
 
+- 2026-12-29: Drawdown exits cannot be rejected; backtests stay out for the rest of the test year; deposits are recorded by command; own Telegram client on the standard library; an unreachable Telegram counts as no answer
 - 2026-12-29: Only a variant that passed criteria 1 to 4 may open the locked years, with its settings from 1999-2023
 - 2026-12-29: Position size is kept after entry, entries above their limit are cancelled, criterion 4 moves only grid settings, and benchmarks buy once. In the spec before the real run
 - 2026-12-29: RSI(2), its settings and results live in a private repository, `syst-private`; the framework stays here
