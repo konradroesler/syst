@@ -92,7 +92,7 @@ Read `docs/strategies.md` and `docs/research.md` first. Strategy code, grids and
 - 2007-2023 is no longer unseen. Say so when an idea is inspired by earlier results: the log cannot correct for that.
 - 2024-2026 opens once, for one variant across all strategies. Never suggest opening it just to look.
 - Prefer strategies that trade rarely: at EUR 1,000 the minimum commission weighs heavily.
-- Supported now: daily, long-only, one instrument (`INDEX_1X` or `ETF_2X`), signals from the series in `src/trading/data/series.py`. New series or several instruments at once need framework changes: ask first.
+- Supported now: daily, long-only, one instrument (`INDEX_1X` or `ETF_2X`), signals from S&P 500 closes and the instrument's own closes. Strategies see no dates. Other signals, calendar rules or several instruments at once need framework changes: ask first.
 
 ## Settings
 
