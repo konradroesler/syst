@@ -33,6 +33,14 @@ download *args:
 check-simulation *args:
     @uv run python -m trading.research.simulation {{ args }}
 
+# Trigger every row of the risk table and list the tests (milestone 4 acceptance)
+check-risk:
+    uv run pytest tests/risk/test_risk_table.py --risk-table
+
+# Deposits, withdrawals, drawdown reset, trade export: `just ledger data/paper.sqlite status`
+ledger file *args:
+    @uv run python -m trading.ledger.command --ledger {{ file }} {{ args }}
+
 # Apply formatting and safe lint fixes
 fix:
     ruff format .
