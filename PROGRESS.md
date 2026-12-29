@@ -1,7 +1,7 @@
 # Progress
 
 **Current milestone:** 3, Research
-**Next step:** Konrad answers the questions below, then task 10: the one real run
+**Next step:** task 10: the one real run
 
 ## Milestones
 
@@ -37,17 +37,13 @@ Not covered: the drawdown and daily-loss limits arrive in milestone 4 and can ch
 
 ## Open questions
 
-To settle before the real run (task 10), because they affect results:
-
-1. `resize_open_positions` is a new setting, off by default: position size is set at entry and then kept. Daily resizing would pay the minimum commission for small orders. Add it to the spec?
-2. Entries are limit orders 1% above the last close (`entry_limit_offset`), so an entry that opens higher is cancelled. The spec's cost section only says "at the next open". Clarify it there?
-3. Criterion 4 moves each grid setting to its neighbour in the grid, for all test years at once. At the edge of the grid it stays. Settings without a grid (`vol_target`, `vol_window`, `entry_limit_offset`) are not moved. Is that the intended meaning?
-4. The holding benchmarks buy once in 2007 and are not restarted every year, because a yearly restart would charge them for trades a holder never makes. Agreed?
+- None
 
 ## Decisions
 
 Newest first: date, decision, reason.
 
+- 2026-12-29: Position size is kept after entry, entries above their limit are cancelled, criterion 4 moves only grid settings, and benchmarks buy once. In the spec before the real run
 - 2026-12-29: RSI(2), its settings and results live in a private repository, `syst-private`; the framework stays here
 - 2026-12-29: Before 2010, opening prices use SPY's overnight move, because Yahoo's S&P 500 opens equal the previous close until about 2007
 - 2026-12-29: Walk-forward grid and years, 1x cost, yearly restart at EUR 1,000 and trial counting fixed in the spec before any run

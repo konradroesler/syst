@@ -145,6 +145,8 @@ The 1x variants trade the S&P 500 total return in EUR minus a yearly fee of 0.07
 - **Slippage:** 0.1% per side.
 - **Account size:** €1,000 and whole shares, so small-account effects show up. Each test year starts again at €1,000 and the daily returns are chained, so the weight of the minimum commission does not depend on earlier gains or losses.
 - **Fills:** at the next Xetra open. Before ETF data exists, at the next US open, with the overnight move taken from SPY. Yahoo's S&P 500 opening prices cannot be used: until about 2007 they equal the previous close, which is the price that triggered the signal.
+- **Entry limit:** an entry that opens more than `entry_limit_offset` above the last close is cancelled, as in live trading. Exits always fill at the open.
+- **Position size** is set at entry and then kept, unless `resize_open_positions` is on. Small daily adjustments would each pay the minimum commission.
 
 **Protection against overfitting**
 
@@ -160,8 +162,10 @@ The 1x variants trade the S&P 500 total return in EUR minus a yearly fee of 0.07
 1. has a higher Sharpe ratio and a smaller maximum drawdown than holding the same ETF, and than holding the unleveraged index
 2. stays profitable with doubled costs
 3. has a Deflated Sharpe above 0.95, counting all logged trials
-4. stays profitable when each setting is moved one step up or down
+4. stays profitable when each setting is moved one step up or down: each setting of the grid on its own, to the next grid value, in all test years at once; at the edge of the grid it stays
 5. does not lose money in the locked period
+
+The holding benchmarks buy once, at the start of the first test year, with the same costs and account size. They are not restarted every year, because that would charge them for trades a holder never makes.
 
 If nothing passes, the system is still finished and runs on paper. No real money is used.
 
@@ -218,6 +222,7 @@ Settings live in three TOML files: `system.toml`, `account.toml` and one file pe
 | `auto_exit_on_timeout` | true | true, false | Account |
 | `vol_target` | 20% a year | 1–60% | Strategy |
 | `vol_window` | 20 days | 10–250 | Strategy |
+| `resize_open_positions` | false | true, false | Strategy |
 | `rsi_entry` | 10 | 1–50 | Strategy |
 | `exit_average` | 5 days | 2–50 | Strategy |
 | `trend_average` | 200 days, or off | 50–400 | Strategy |
