@@ -1,7 +1,7 @@
 # Progress
 
 **Current milestone:** 4, Risk, approval, ledger
-**Next step:** milestone 4, task 3: the ledger
+**Next step:** milestone 4, task 9: approval rules
 
 ## Milestones
 
@@ -20,11 +20,11 @@ Milestone 4. In order; each is one reviewable change. Everything in `risk/`, `ap
 
 - [x] 1. Decide how the daily run executes orders: try NautilusTrader's live node with its simulated execution, including restart, reconciliation and order queries. Use it if it covers the risk table, otherwise put a small broker interface around it. Write down the decision
 - [ ] 2. One shared function for a day's decision (strategy, sizing, risk), used by the backtest and the daily run. Test: replaying a day gives the same orders
-- [ ] 3. Ledger in SQLite: append-only events for decisions, proposals, answers, orders, fills, deposits, freezes; positions and cash are derived from them
-- [ ] 4. Simulated broker that can fail on request: lost connection, unknown order status, duplicate message, partial fill, wrong position
-- [ ] 5. Orders that cannot be sent twice: the intention is written to the ledger first, with a fixed order ID; after a restart or disconnect the broker is asked before anything else
-- [ ] 6. Reconciliation of ledger and broker, before and after trading. A difference freezes the system
-- [ ] 7. Freeze: survives restarts, stops all orders including automatic exits, and is lifted only by Konrad after reconciliation succeeds
+- [x] 3. Ledger in SQLite: append-only events for decisions, proposals, answers, orders, fills, deposits, freezes; positions and cash are derived from them
+- [x] 4. Simulated broker that can fail on request: lost connection, unknown order status, duplicate message, partial fill, wrong position
+- [x] 5. Orders that cannot be sent twice: the intention is written to the ledger first, with a fixed order ID; after a restart or disconnect the broker is asked before anything else
+- [x] 6. Reconciliation of ledger and broker, before and after trading. A difference freezes the system
+- [x] 7. Freeze: survives restarts, stops all orders including automatic exits, and is lifted only by Konrad after reconciliation succeeds
 - [x] 8. Drawdown and daily-loss limits, with deposits and withdrawals excluded; the same code in the backtest
 - [ ] 9. Approval rules without Telegram: expiry of entries, reminders and automatic exits, each approval valid once and only for the exact order; the risk check runs again before sending
 - [ ] 10. Telegram: proposals with buttons, `/stop`, `/resume`, alerts and the daily summary; accepts one account only. Tests use a fake server
