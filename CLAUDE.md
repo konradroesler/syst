@@ -15,6 +15,7 @@ This code can trade real money. When safety and convenience conflict, choose saf
 
 Milestones: 1 Foundation, 2 Data, 3 Research, 4 Risk/approval/ledger, 5 Paper, 6 Live.
 Work only on the current one. Konrad runs its acceptance test and decides whether it passes.
+Exception: researching new strategies is allowed at any time, because it needs only milestones 1 to 3.
 
 ## Commands
 
@@ -77,6 +78,21 @@ Changes to `risk/`, `execution/`, `approval/` or any risk default need a failing
 - **Do not load, plot or evaluate 2024-2026 data in research** until Konrad unlocks it. It is opened once.
 - Always include commission, slippage, whole shares and the real account size.
 - Report failures plainly. Never tune settings or criteria until a strategy passes.
+
+### Researching a new strategy
+
+Read `docs/strategies.md` and `docs/research.md` first. Strategy code, grids and results belong in `syst-private`.
+
+1. Write down the idea, its economic reason, exact rules and grid. Konrad agrees before any real run.
+2. Build it in `syst-private` with tests, commit, and rehearse on invented prices (`just rehearse`).
+3. Remind Konrad to back up `data/trials.sqlite`: losing it loses the trial count.
+4. Do one real run (`just research`) and report pass or fail for each criterion. Do not adjust and rerun.
+
+- Test few ideas, each with about 10 combinations or fewer. The trial log is shared by all strategies, and more trials generally raise the bar for the Deflated Sharpe.
+- 2007-2023 is no longer unseen. Say so when an idea is inspired by earlier results: the log cannot correct for that.
+- 2024-2026 opens once, for one variant across all strategies. Never suggest opening it just to look.
+- Prefer strategies that trade rarely: at EUR 1,000 the minimum commission weighs heavily.
+- Supported now: daily, long-only, one instrument (`INDEX_1X` or `ETF_2X`), signals from the series in `src/trading/data/series.py`. New series or several instruments at once need framework changes: ask first.
 
 ## Settings
 
