@@ -1,7 +1,7 @@
 # Progress
 
-**Current milestone:** 2, Data
-**Next step:** Konrad decides on the formula of the simulated ETF (first open question), then finish task 9
+**Current milestone:** 2, Data (built, waiting for acceptance)
+**Next step:** Konrad runs the milestone 2 acceptance test: `just check`, then `just check-simulation`
 
 ## Milestones
 
@@ -22,11 +22,11 @@ Milestone 2. In order; each is one reviewable change with its tests.
 - [x] 2. Price types and Parquet snapshots: raw downloads are append-only, each with source, download time and content hash; a snapshot ID names an exact set of them
 - [x] 3. Research lock: the research loader refuses 2024-2026 unless unlocked; tested with invented data
 - [x] 4. Checks: missing days, zero or negative prices, moves above `max_daily_move_check`, stale values, changed history; one corrupted fixture per check must be rejected
-- [x] 5. Downloaders behind one interface: yfinance (S&P 500 price and total return, 18MF), ECB (EUR/USD), FRED (overnight rate); tests use invented responses, never the network
+- [x] 5. Downloaders behind one interface: yfinance (S&P 500 price and total return, 18MF), ECB (EUR/USD, EONIA, €STR); tests use invented responses, never the network
 - [x] 6. `just download`: fetch, check, store, print a summary without prices; a failed check exits with an error
 - [x] 7. Answer from the first real download: is yfinance complete enough for 18MF?
 - [x] 8. Simulated leverage: the spec's formula and EUR conversion as pure functions, tested against hand-calculated values
-- [ ] 9. Fit the financing spread on 2009-2016, test the annualised gap on 2017-2023, and report each year (`just check-simulation`)
+- [x] 9. Fit the financing spread on 2009-2016, test the annualised gap on 2017-2023, and report each year (`just check-simulation`)
 - [x] 10. Feed stored prices into the backtest engine, keeping the synthetic example
 - [x] 11. Settings, `docs/settings.md` and a runbook entry for each data alert
 
@@ -34,18 +34,17 @@ Acceptance: `just check` rejects every corrupted fixture; `just check-simulation
 
 ## Open questions
 
-- **Blocks milestone 2:** the simulated ETF fails its test with the spec's formula (+3.37 points a year on 2017-2023, limit 1). The real fund tracks a EUR index: it doubles the return measured in EUR and borrows at the EUR overnight rate over calendar days / 360 (MSCI methodology, August 2021). On 2010-2016 its measured currency exposure is about 2, not 1. Change the formula in the spec?
-- The spec fits the spread from the 2009 launch, but Yahoo has Xetra prices only from March 2010. Accept the later start?
-- Konrad to confirm the entries in `config/data_review.toml`.
-- Settings not in the spec's table: `max_unchanged_closes`, `max_history_change`, `research_unlocked`. Add them?
 - Should the public spec include the strategy section?
 
 ## Decisions
 
 Newest first: date, decision, reason.
 
+- 2026-12-29: Simulated ETF leverages the EUR return, borrows at the euro overnight rate and counts calendar days, because the fund's benchmark does. FRED is no longer needed
+- 2026-12-29: The spread fit starts in March 2010, the first Xetra price on Yahoo
+- 2026-12-29: Entries in `config/data_review.toml` accepted; the three data settings are in the spec
 - 2026-12-28: yfinance is good enough for 18MF: complete for 2017-2023; before that 59 days are missing and prices before 2013 need a split correction
-- 2026-12-28: FRED and ECB are downloaded with `curl`, because FRED drops connections from Python clients
+- 2026-12-28: The ECB is downloaded with `curl`, because Python's requests library timed out on it
 - 2026-12-28: `just download` stops at the end of 2023 unless `--include-locked` is given, so locked years are not even stored by accident
 - 2026-12-28: Simulated ETF: spread fitted on 2009-2016, 1-point limit applied to 2017-2023, so the test is out of sample and 2024-2026 stays locked
 - 2026-12-28: The 1-point limit includes the S&P 500 / MSCI USA gap, because the backtest has it too
@@ -61,6 +60,7 @@ Newest first: date, decision, reason.
 
 Newest first, one or two lines per session: what changed, what is untested.
 
+- 2026-12-29: Formula corrected and committed before the repeat test. `just check-simulation` passes: gap +0.02 points a year on 2017-2023, spread 0.92%. Single years are off by up to 4 points in the test period.
 - 2026-12-28: Data storage, checks, downloaders, research lock and simulation test built. `just check-simulation` fails, see open questions. Stored prices run through the engine in a test, but there is no command for it until the trial log exists (milestone 3). Untested: `--include-locked`.
 - 2026-12-28: Milestone 2 planned, spec updated, data packages added. They also work with the `protobuf` version the IBKR extra needs. Untested: any real download.
 - 2026-12-28: Milestone 1 accepted by Konrad.
