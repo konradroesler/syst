@@ -29,6 +29,7 @@ def test_drawdown_sells_everything_and_blocks_entries_until_the_reset(world: Wor
         world.feed.prices = [*world.feed.prices, 60.0]
         world.until("09:45", NEXT_DAY.replace(day=day))
     assert len(world.orders) == 2
+    assert len(world.state.proposals) == 2  # no new entry was even proposed
     assert world.state.drawdown_hit
 
 
@@ -48,7 +49,7 @@ def test_daily_loss_blocks_entries_for_one_run(tmp_path: Path) -> None:
     world.until("09:45", NEXT_DAY)
     assert "DAILY_LOSS" in world.alerts
     assert world.shares == held
-    assert len(world.orders) == 1
+    assert len(world.state.proposals) == 1  # not even asked
     world.until("08:10", NEXT_DAY.replace(day=6))
     assert world.proposal[1].is_entry  # allowed again
 
@@ -80,7 +81,7 @@ def test_failed_data_check_blocks_entries_but_not_exits(world: World) -> None:
     world.until("09:45")
     assert "DATA_CHECK" in world.alerts
     assert "missing_day" in world.texts
-    assert world.orders == []
+    assert world.state.proposals == {}  # not even asked
     world.feed.problems = []
     world.until("08:10", NEXT_DAY)
     world.answer(approved=True)

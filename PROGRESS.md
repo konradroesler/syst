@@ -1,7 +1,7 @@
 # Progress
 
-**Current milestone:** 4, Risk, approval, ledger
-**Next step:** milestone 4, task 11: the daily run
+**Current milestone:** 4, Risk, approval, ledger (built, waiting for acceptance)
+**Next step:** Konrad runs the milestone 4 acceptance test: `just check-risk`
 
 ## Milestones
 
@@ -38,7 +38,13 @@ Not covered: IBKR, the systemd timer, backups and the weekly dummy strategy come
 
 ## Open questions
 
-- None
+Chosen while building milestone 4, not stated in the spec. Add them to it?
+
+1. `capital_cap_eur` limits deposits, not profits: a EUR 1,000,000 paper account trades like one with EUR 1,000, and gains stay invested as in the backtest.
+2. `/stop` also cancels orders that already wait at the broker. Any other freeze leaves them; they expire there at 09:30, or at 17:00 for market orders.
+3. An exit in a late run (after 09:05) goes out at once, without time to reject it.
+4. An order the broker has no record of freezes the system. `/resume` then closes it as never arrived.
+5. After a failed data check, exits are still decided, on the last good data.
 
 ## Decisions
 
@@ -71,6 +77,7 @@ Newest first: date, decision, reason.
 
 Newest first, one or two lines per session: what changed, what is untested.
 
+- 2026-12-29: Milestone 4 built. The daily run gives the same trades as the backtest on 110 invented days. Untested: the real Telegram, a real broker, and real downloads inside the daily run. There is no command yet that starts a daily run; it comes with IBKR in milestone 5. The backtest now applies the drawdown and daily-loss limits, so a repeated research run gives other numbers than the logged one.
 - 2026-12-29: Milestone 3 accepted by Konrad. Milestone 4 drafted.
 - 2026-12-29: Milestone 2 accepted by Konrad. Milestone 3 planned, research rules fixed in the spec, trial log built (`just trials`). Tasks 2 to 9 done: engine, price history, metrics, walk-forward, criteria; RSI(2) and `just research` are in `syst-private`. The real run (task 10) is done; its report is in `syst-private`. Opening the locked years is built and tested with invented data, never used. Untested: `just download --include-locked`.
 - 2026-12-29: Formula corrected and committed before the repeat test. `just check-simulation` passes: gap +0.02 points a year on 2017-2023, spread 0.92%. Single years are off by up to 4 points in the test period.

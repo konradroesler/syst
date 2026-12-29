@@ -110,9 +110,24 @@ def test_rejected_order_is_reported_and_the_exit_still_happens(world: World) -> 
     world.buy()
     world.wish.weight = 0.0
     world.broker.next_submit = Fault.REJECTED
-    world.until("09:45")
+    world.until("09:29")
     assert "REJECTED" in world.alerts
+    assert world.shares == 17  # the market order waits until 09:30
+    world.until("09:45")
     assert world.shares == 0
+
+
+def test_risk_check_is_repeated_before_sending(world: World) -> None:
+    world.wish.weight = 0.9
+    world.until("08:10")
+    world.answer(approved=True)
+    # The approved order is now too large for the account.
+    world.ledger.append(MoneyMoved(Decimal(-500), "withdrawal"))
+    world.broker.balance -= 500
+    world.until("09:45")
+    assert "RISK_CHECK" in world.alerts
+    assert world.orders == []
+    assert world.state.frozen is None
 
 
 def test_exit_that_never_fills_is_reported(world: World) -> None:
