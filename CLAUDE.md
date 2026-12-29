@@ -9,12 +9,12 @@ This code can trade real money. When safety and convenience conflict, choose saf
 
 - `PROGRESS.md` holds the current milestone, tasks, open questions and decisions. Read it at the start of every session.
 - Before finishing a session, update its tasks, next step and log. Keep it short, and never put private strategy results in it.
-- Never tick a milestone yourself. Konrad does, or tells you to.
+- Never tick a milestone yourself. The user does, or tells you to.
 - The spec is `SPEC.md`. Read the relevant section before changing behaviour.
 - If code and spec disagree, stop and ask. Do not silently change either one.
 
 Milestones: 1 Foundation, 2 Data, 3 Research, 4 Risk/approval/ledger, 5 Paper, 6 Live.
-Work only on the current one. Konrad runs its acceptance test and decides whether it passes.
+Work only on the current one. The user runs its acceptance test and decides whether it passes.
 Exception: researching new strategies is allowed at any time, because it needs only milestones 1 to 3.
 
 ## Commands
@@ -59,7 +59,7 @@ docs/          settings reference, runbook
 
 Never weaken one of these to make a test pass or a feature work.
 
-1. Never run live mode, connect to a live account, or place a real order. Only Konrad does.
+1. Never run live mode, connect to a live account, or place a real order. Only the user does.
 2. Live needs both `mode = "live"` and a typed confirmation. Never bypass or automate the confirmation.
 3. Every order passes the risk check, automatic exits included.
 4. Precedence: freeze > risk limits > approval > strategy.
@@ -75,7 +75,7 @@ Changes to `risk/`, `execution/`, `approval/` or any risk default need a failing
 
 - No look-ahead: a decision for day *t* uses only data available before the order is sent on day *t*.
 - Every backtest is logged with settings, code version and data snapshot. Never delete or skip trials.
-- **Do not load, plot or evaluate 2024-2026 data in research** until Konrad unlocks it. It is opened once.
+- **Do not load, plot or evaluate 2024-2026 data in research** until the user unlocks it. It is opened once.
 - Always include commission, slippage, whole shares and the real account size.
 - Report failures plainly. Never tune settings or criteria until a strategy passes.
 
@@ -83,9 +83,9 @@ Changes to `risk/`, `execution/`, `approval/` or any risk default need a failing
 
 Read `docs/strategies.md` and `docs/research.md` first. Strategy code, grids and results belong in `syst-private`.
 
-1. Write down the idea, its economic reason, exact rules and grid in `syst-private/notes/<batch>.md`. Konrad agrees, and it is committed, before any real run.
+1. Write down the idea, its economic reason, exact rules and grid in `syst-private/notes/<batch>.md`. The user agrees, and it is committed, before any real run.
 2. Build it in `syst-private` with tests, commit, and rehearse on invented prices (`just rehearse`).
-3. Remind Konrad to back up `data/trials.sqlite`: losing it loses the trial count.
+3. Remind the user to back up `data/trials.sqlite`: losing it loses the trial count.
 4. Do one real run (`just research`) and report pass or fail for each criterion. Do not adjust and rerun.
 5. Commit the report together with the trial export in `syst-private/trials/`.
 
@@ -122,12 +122,12 @@ This repository is public. Never commit:
 - trade logs or ledger files (these go in neither repository)
 - downloaded market data
 
-Use obviously fake values in examples and fixtures. Never ask Konrad to paste a secret into the chat.
+Use obviously fake values in examples and fixtures. Never ask the user to paste a secret into the chat.
 
-## Working with Konrad
+## Working with the user
 
-- Claude writes the code, tests and docs. Konrad reviews, so keep changes small and explain non-obvious choices.
-- He knows probability theory well: state statistical assumptions precisely, skip the basics.
+- Claude writes the code, tests and docs. The user reviews, so keep changes small and explain non-obvious choices.
+- The user knows probability theory well: state statistical assumptions precisely, skip the basics.
 - Ask before changing the spec, a risk default, a pass criterion or a public interface.
-- Finish with: what changed, what you tested, what is untested, and what he should check.
+- Finish with: what changed, what you tested, what is untested, and what the user should check.
 - Commit or push only when asked.

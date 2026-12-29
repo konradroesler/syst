@@ -38,6 +38,6 @@ max_unchanged_closes = 5
 # Above 0 only to tolerate rounding by the source.
 max_history_change = 0.0001
 
-# Opens the years from 2024 to research. true or false. Only Konrad changes this, once, after
+# Opens the years from 2024 to research. true or false. Only the user changes this, once, after
 # one strategy variant has been chosen.
 research_unlocked = false

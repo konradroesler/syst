@@ -302,7 +302,7 @@ def test_a_crash_between_ledger_and_broker_freezes(
     assert sum(isinstance(e.event, OrderIntended) for e in world.ledger.entries()) == 1
 
 
-def test_an_error_reaches_konrad_even_if_the_ledger_is_broken(
+def test_an_error_reaches_the_user_even_if_the_ledger_is_broken(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def broken(*events: object) -> None:

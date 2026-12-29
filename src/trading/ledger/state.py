@@ -44,7 +44,7 @@ class LedgerError(Exception):
 class FrozenSince:
     time: datetime
     reason: str
-    by_konrad: bool
+    by_user: bool
 
 
 @dataclass
@@ -143,8 +143,8 @@ def apply(state: LedgerState, entry: Entry) -> None:
         case DrawdownReset():
             state.drawdown_hit = False
             state.valuations.clear()
-        case Frozen(reason=reason, by_konrad=by_konrad):
-            state.frozen = FrozenSince(entry.time, reason, by_konrad)
+        case Frozen(reason=reason, by_user=by_user):
+            state.frozen = FrozenSince(entry.time, reason, by_user)
         case Unfrozen():
             state.frozen = None
         case DayStarted(day=day):

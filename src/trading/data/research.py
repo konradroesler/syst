@@ -9,7 +9,7 @@ from trading.data.series import Observation
 from trading.data.store import Store
 
 # The spec locks 2024-2026 until one variant is chosen. Not a setting, because it is a promise:
-# only `research_unlocked` can lift it, and only Konrad changes that.
+# only `research_unlocked` can lift it, and only the user changes that.
 LAST_OPEN_DAY = date(2023, 12, 31)
 LAST_LOCKED_DAY = date(2026, 12, 31)
 

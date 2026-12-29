@@ -60,7 +60,7 @@ the test years have been seen.
 
 ## Opening the locked years
 
-Possible for one variant, once. Only Konrad does this.
+Possible for one variant, once. Only the user does this.
 
 1. The variant has passed criteria 1 to 4.
 2. Run `just download --include-locked` after the last trading day of 2026. Review failed checks

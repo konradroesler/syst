@@ -76,8 +76,8 @@ class Ledger:
         self.append(Filled(fill))
         return True
 
-    def freeze(self, reason: str, *, by_konrad: bool = False) -> None:
-        self.append(Frozen(reason, by_konrad))
+    def freeze(self, reason: str, *, by_user: bool = False) -> None:
+        self.append(Frozen(reason, by_user))
 
     def state(self) -> LedgerState:
         """The current state, including events from other processes. Do not change it."""

@@ -46,7 +46,7 @@ class DayFinished(Event, frozen=True):
 
 
 class MoneyMoved(Event, frozen=True):
-    """A deposit (positive) or withdrawal (negative), recorded by Konrad."""
+    """A deposit (positive) or withdrawal (negative), recorded by the user."""
 
     amount_eur: Decimal
     note: str
@@ -69,7 +69,7 @@ class DrawdownHit(Event, frozen=True):
 
 
 class DrawdownReset(Event, frozen=True):
-    """Konrad allows entries again. Losses are measured afresh from here."""
+    """The user allows entries again. Losses are measured afresh from here."""
 
 
 class Decided(Event, frozen=True):
@@ -89,7 +89,7 @@ class Decided(Event, frozen=True):
 
 
 class Proposal(msgspec.Struct, frozen=True):
-    """One order exactly as shown to Konrad."""
+    """One order exactly as shown to the user."""
 
     day: date
     instrument: str
@@ -170,7 +170,7 @@ class Filled(Event, frozen=True):
 
 class Frozen(Event, frozen=True):
     reason: str
-    by_konrad: bool = False
+    by_user: bool = False
 
 
 class Unfrozen(Event, frozen=True):
@@ -178,7 +178,7 @@ class Unfrozen(Event, frozen=True):
 
 
 class MessageQueued(Event, frozen=True):
-    """A message to Konrad. It stays queued until Telegram has accepted it."""
+    """A message to the user. It stays queued until Telegram has accepted it."""
 
     text: str
     alert: str | None = None

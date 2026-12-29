@@ -28,7 +28,7 @@ class Reply:
 
 @dataclass(frozen=True)
 class Ignored:
-    """Not a command, or not from Konrad."""
+    """Not a command, or not from the user."""
 
     why: str
 

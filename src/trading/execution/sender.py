@@ -60,9 +60,9 @@ def differences(state: LedgerState, broker: Broker) -> list[str]:
 
 
 def resume(ledger: Ledger, broker: Broker) -> list[str]:
-    """Lift a freeze if ledger and broker agree. Only Konrad's command may call this.
+    """Lift a freeze if ledger and broker agree. Only the user's command may call this.
 
-    An order the broker has no record of is closed here, because Konrad has looked at it.
+    An order the broker has no record of is closed here, because the user has looked at it.
     """
     for order_id in Sender(ledger, broker).settle():
         ledger.append(OrderClosed(order_id, OrderState.NEVER_ARRIVED))

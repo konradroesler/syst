@@ -1,6 +1,6 @@
 # Trading system: specification v0.1
 
-2026-12-27 · Konrad
+2026-12-27
 
 Version 1 runs one long-only, daily strategy on leveraged ETFs through Interactive Brokers, on a core that can later support shorting, margin and other markets. Real money starts at €1,000, and only after a backtest and two months of paper trading pass.
 
@@ -23,7 +23,7 @@ The goal is a system that really trades, safely and with little attention. Resea
 - have a dashboard
 - optimize across strategies
 
-**Who does what:** Claude writes all code, tests and documentation. Konrad reviews each milestone, runs the system, holds all credentials and decides when real money is used.
+**Who does what:** Claude writes all code, tests and documentation. The repository owner reviews each milestone, runs the system, holds all credentials and decides when real money is used.
 
 ## Architecture
 

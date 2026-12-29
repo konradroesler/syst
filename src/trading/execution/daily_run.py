@@ -102,7 +102,7 @@ class DailyRun:
             self._start(day)
         elif state.frozen is None:
             self._trade(now, day)
-        elif state.frozen.by_konrad and state.open_orders:
+        elif state.frozen.by_user and state.open_orders:
             self._cancel_open_orders(day)
         finished = self._finish(now, day)
         self._deliver()
@@ -127,7 +127,7 @@ class DailyRun:
             match update.content:
                 case Stop():
                     # In one step: a stop is never marked as seen without the freeze.
-                    self._ledger.append(seen, Frozen("/stop", by_konrad=True))
+                    self._ledger.append(seen, Frozen("/stop", by_user=True))
                     self._alert(Alert.STOPPED, "No orders until you send /resume.")
                 case Resume(sent_at=sent_at):
                     self._ledger.append(seen)
@@ -201,7 +201,7 @@ class DailyRun:
             self._freeze(Alert.SOFTWARE_ERROR, detail)
             self._deliver()
         except Exception:
-            # Not even the ledger works. Without it no order can be sent, but Konrad must know.
+            # Not even the ledger works. Without it no order can be sent, but the user must know.
             self._chat.send(alert_text(Alert.SOFTWARE_ERROR, f"{detail}\nThe ledger failed too."))
             raise
 

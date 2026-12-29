@@ -1,4 +1,4 @@
-"""Texts sent to Konrad. Each alert has a section with the same title in docs/runbook.md."""
+"""Texts sent to the user. Each alert has a section with the same title in docs/runbook.md."""
 
 from collections.abc import Callable
 from datetime import date

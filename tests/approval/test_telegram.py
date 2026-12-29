@@ -89,7 +89,7 @@ def test_commands_and_buttons_are_understood(server: FakeServer, telegram: Teleg
     "update",
     [
         message("/stop", sender=43),
-        message("/resume", chat=-100),  # Konrad, but in a group that others can read
+        message("/resume", chat=-100),  # the user, but in a group that others can read
         button("approve:abc", sender=43),
         message("hello"),
         button("something else"),

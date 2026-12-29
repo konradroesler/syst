@@ -15,7 +15,7 @@ class OrderState(Enum):
     FILLED = "filled"
     CANCELLED = "cancelled"  # by us, by its expiry or by the broker; may be partly filled
     REJECTED = "rejected"
-    NEVER_ARRIVED = "never_arrived"  # only set by Konrad's /resume, never by the system
+    NEVER_ARRIVED = "never_arrived"  # only set by the user's /resume, never by the system
 
 
 class Order(msgspec.Struct, frozen=True):

@@ -1,4 +1,4 @@
-"""Command line for what only Konrad records or reads in the ledger."""
+"""Command line for what only the user records or reads in the ledger."""
 
 import argparse
 import sys

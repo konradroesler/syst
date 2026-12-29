@@ -1,6 +1,6 @@
 """A small Telegram bot client on the standard library.
 
-Only private messages from Konrad's own account are obeyed. The token is part of every address,
+Only private messages from the user's own account are obeyed. The token is part of every address,
 so errors are re-raised without the original exception.
 """
 

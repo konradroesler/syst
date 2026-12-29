@@ -1,24 +1,24 @@
 # Progress
 
 **Current milestone:** 5, Paper (planned)
-**Next step:** Konrad answers the milestone 5 questions below and opens the IBKR account; then task 1
+**Next step:** The user answers the milestone 5 questions below and opens the IBKR account; then task 1
 
 ## Milestones
 
-A milestone is ticked only after Konrad has run its acceptance test.
+A milestone is ticked only after the user has run its acceptance test.
 
 - [x] **1 Foundation:** one command runs all tests and the example backtest on the NixOS laptop
 - [x] **2 Data:** corrupted test data is rejected; the simulated ETF stays within 1 percentage point a year of the real one
 - [x] **3 Research:** one command produces a report with pass or fail for each criterion
 - [x] **4 Risk, approval, ledger:** every row of the spec's risk table has been triggered in a test
 - [ ] **5 Paper:** two months without an unexplained mismatch, at least 10 completed round trips
-- [ ] **6 Live:** a strategy has passed and Konrad has confirmed
+- [ ] **6 Live:** a strategy has passed and the user has confirmed
 
 ## Current tasks
 
 Milestone 5, draft. In order; each is one reviewable change. Changes to `risk/`, `approval/` and `execution/` start with a failing test. Paper account only; Claude never logs in anywhere and never sees a credential.
 
-Konrad, can start now because it takes time:
+For the user, who can start now because these take time:
 
 - [ ] A. Open and fund the IBKR account, then get the paper account
 - [ ] B. Check that the account may buy the 2x ETF (18MF). If not, choose another one before task 4
@@ -27,14 +27,14 @@ Konrad, can start now because it takes time:
 Claude:
 
 - [ ] 1. `mode` setting. Only `paper` starts a daily run; `live` is refused until milestone 6. Paper refuses to connect to anything but a paper account
-- [ ] 2. IB Gateway in a container, reachable from this laptop only, with a check whether it logs in and stays logged in without Konrad
-- [ ] 3. Connection test that only reads: positions, cash, open orders, contract details. Konrad runs it against the paper account
+- [ ] 2. IB Gateway in a container, reachable from this laptop only, with a check whether it logs in and stays logged in without the user
+- [ ] 3. Connection test that only reads: positions, cash, open orders, contract details. The user runs it against the paper account
 - [ ] 4. IBKR behind the broker interface: order IDs that survive restarts, expiry at the broker, fills with their commission. Tested against a fake gateway, including every fault of the simulated broker
-- [ ] 5. One paper order by hand: a command that sends one share and cancels or sells it, started by Konrad. Shows how paper fills, cash and commissions really arrive
+- [ ] 5. One paper order by hand: a command that sends one share and cancels or sells it, started by the user. Shows how paper fills, cash and commissions really arrive
 - [ ] 6. Several strategies in one daily run and one ledger, each with its own instrument. The risk check sees all of them together
 - [ ] 7. Weekly dummy strategy: buys one share, sells it later in the week. Impossible to run in live mode
 - [ ] 8. `just paper`: the daily run with real data, IBKR and Telegram. A lock prevents two runs at once
-- [ ] 9. Secrets with sops-nix and a systemd timer that catches up after the laptop was off. Built by Claude, switched on by Konrad
+- [ ] 9. Secrets with sops-nix and a systemd timer that catches up after the laptop was off. Built by Claude, switched on by the user
 - [ ] 10. Encrypted daily backup of the ledger and the trial log, and a restore that has been tried
 - [ ] 11. `just compare-day`: a paper day replayed in the backtester gives the same orders
 - [ ] 12. `just paper-report`: days run and missed, mismatches, completed round trips, fills against the opening price
@@ -84,14 +84,15 @@ Newest first: date, decision, reason.
 
 Newest first, one or two lines per session: what changed, what is untested.
 
+- 2026-12-29: README added and personal name removed from all files; the ledger field is now `by_user`. No ledger file existed, so nothing had to be converted.
 - 2026-12-29: Real runs export every logged trial to text files in the private repository. Strategy research continues there, next to milestone 5.
-- 2026-12-29: Milestone 4 accepted by Konrad. Milestone 5 drafted.
+- 2026-12-29: Milestone 4 accepted by the user. Milestone 5 drafted.
 - 2026-12-29: Milestone 4 built. The daily run gives the same trades as the backtest on 110 invented days. Untested: the real Telegram, a real broker, and real downloads inside the daily run. There is no command yet that starts a daily run; it comes with IBKR in milestone 5. The backtest now applies the drawdown and daily-loss limits, so a repeated research run gives other numbers than the logged one.
-- 2026-12-29: Milestone 3 accepted by Konrad. Milestone 4 drafted.
-- 2026-12-29: Milestone 2 accepted by Konrad. Milestone 3 planned, research rules fixed in the spec, trial log built (`just trials`). Tasks 2 to 9 done: engine, price history, metrics, walk-forward, criteria; RSI(2) and `just research` are in `syst-private`. The real run (task 10) is done; its report is in `syst-private`. Opening the locked years is built and tested with invented data, never used. Untested: `just download --include-locked`.
+- 2026-12-29: Milestone 3 accepted by the user. Milestone 4 drafted.
+- 2026-12-29: Milestone 2 accepted by the user. Milestone 3 planned, research rules fixed in the spec, trial log built (`just trials`). Tasks 2 to 9 done: engine, price history, metrics, walk-forward, criteria; RSI(2) and `just research` are in `syst-private`. The real run (task 10) is done; its report is in `syst-private`. Opening the locked years is built and tested with invented data, never used. Untested: `just download --include-locked`.
 - 2026-12-29: Formula corrected and committed before the repeat test. `just check-simulation` passes: gap +0.02 points a year on 2017-2023, spread 0.92%. Single years are off by up to 4 points in the test period.
 - 2026-12-28: Data storage, checks, downloaders, research lock and simulation test built. `just check-simulation` fails, see open questions. Stored prices run through the engine in a test, but there is no command for it until the trial log exists (milestone 3). Untested: `--include-locked`.
 - 2026-12-28: Milestone 2 planned, spec updated, data packages added. They also work with the `protobuf` version the IBKR extra needs. Untested: any real download.
-- 2026-12-28: Milestone 1 accepted by Konrad.
+- 2026-12-28: Milestone 1 accepted by the user.
 - 2026-12-28: Flake, `just check`, example strategy and backtest on synthetic prices, with minimal sizing, risk and approval stages. Untested: more than one instrument in the engine, real data, IBKR. Trial log is still missing (milestone 3).
 - 2026-12-27: Spec v0.1, `CLAUDE.md` and `PROGRESS.md` written. No code yet.
