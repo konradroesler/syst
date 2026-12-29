@@ -1,11 +1,10 @@
 # syst
 
+This is vibecoded.
+
 A personal, experimental trading system for daily prices: research, backtests and, later, paper
 and live trading with the same strategy code. It is written in Python on
 [NautilusTrader](https://nautilustrader.io) and packaged with Nix.
-
-**It has never traded, neither with real money nor on a paper account.** There is no connection to
-a broker yet.
 
 ## Status
 
@@ -19,12 +18,6 @@ a broker yet.
 | Live trading | Planned, and only if a strategy passes the criteria in the spec |
 
 [PROGRESS.md](PROGRESS.md) has the details, including what is untested.
-
-## Who made this
-
-Claude, an AI model by Anthropic, writes the code, tests and documentation. The repository owner
-sets the goals and rules, reviews the work, runs each milestone's acceptance test and decides
-whether real money is ever used. The trading engine is NautilusTrader, not part of this project.
 
 ## What is in it
 
