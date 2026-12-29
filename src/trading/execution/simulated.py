@@ -1,10 +1,9 @@
 """Backtest on NautilusTrader's simulated venue."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from zoneinfo import ZoneInfo
 
 from nautilus_trader.backtest.config import BacktestEngineConfig
 from nautilus_trader.backtest.engine import BacktestEngine
@@ -20,17 +19,17 @@ from nautilus_trader.model.orders import Order
 
 from trading.approval.base import BacktestApprover
 from trading.config.settings import AccountSettings, SystemSettings
-from trading.data.daily_prices import DailyPrice
+from trading.data.daily_prices import NEW_YORK, DailyPrice
+from trading.data.series import Observation
 from trading.execution.costs import order_cost_eur
 from trading.execution.pipeline import EquityPoint, Pipeline
+from trading.sizing.whole_shares import SizingRules
 from trading.strategy.base import Strategy
 
-XETRA_ZONE = ZoneInfo("Europe/Berlin")
-XETRA_OPEN = time(9, 0)
-XETRA_CLOSE = time(17, 30)
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 # Shares printed at each open and close. Far more than the account can trade.
 _PRINT_SIZE = Quantity.from_int(1_000_000)
+_SIGNAL_DECIMALS = 4
 
 
 @dataclass(frozen=True)
@@ -46,6 +45,7 @@ class BacktestResult:
     start_equity_eur: Decimal
     equity_curve: list[EquityPoint]
     fills: list[Fill]
+    unfilled_entries: int = 0  # limit orders cancelled because the price opened above them
 
 
 class _CostModel(FeeModel):
@@ -68,29 +68,54 @@ def run_backtest(
     prices: Sequence[DailyPrice],
     account: AccountSettings,
     system: SystemSettings,
+    sizing: SizingRules,
+    signals: Mapping[str, Sequence[Observation]] | None = None,
+    trade_from: date | None = None,
     symbol: str = "EXAMPLE",
     leverage_factor: Decimal = Decimal(1),
     price_decimals: int = 2,
 ) -> BacktestResult:
-    """Decide on completed days, fill at the next open, start with `capital_cap_eur`."""
-    venue = Venue("XETR")
-    instrument = Equity(
-        instrument_id=InstrumentId(Symbol(symbol), venue),
-        raw_symbol=Symbol(symbol),
-        currency=EUR,
-        price_precision=price_decimals,
-        price_increment=Price(Decimal(1).scaleb(-price_decimals), price_decimals),
-        lot_size=Quantity.from_int(1),
-        ts_event=0,
-        ts_init=0,
+    """Decide on completed days, fill at the next open, start with `capital_cap_eur`.
+
+    `signals` are series the strategy sees but does not trade, with New York closing times.
+    Days before `trade_from` are only history: the strategy knows them, nothing is traded.
+    """
+    signals = signals or {}
+    first_open = min(
+        p.session.open_on(p.day) for p in prices if not trade_from or p.day >= trade_from
     )
-    bar_type = BarType.from_str(f"{instrument.id}-1-DAY-LAST-EXTERNAL")
+    venue = Venue("SIM")
+    traded = _instrument(symbol, venue, price_decimals)
+    others = {name: _instrument(name, venue, _SIGNAL_DECIMALS) for name in signals}
+    bar_types = {
+        name: BarType.from_str(f"{instrument.id}-1-DAY-LAST-EXTERNAL")
+        for name, instrument in {symbol: traded, **others}.items()
+    }
+    history = {symbol: [float(p.close) for p in prices if p.session.close_on(p.day) < first_open]}
+    bars = [
+        _bar(bar_types[symbol], Price(p.close, price_decimals), p.session.close_on(p.day))
+        for p in prices
+        if p.session.close_on(p.day) >= first_open
+    ]
+    for name, rows in signals.items():
+        history[name] = [x.close for x in rows if NEW_YORK.close_on(x.day) < first_open]
+        bars += [
+            _bar(bar_types[name], Price(x.close, _SIGNAL_DECIMALS), NEW_YORK.close_on(x.day))
+            for x in rows
+            if NEW_YORK.close_on(x.day) >= first_open
+        ]
+    openings = [_opening_trade(traded, p) for p in prices if p.session.open_on(p.day) >= first_open]
     pipeline = Pipeline(
         strategy=strategy,
         approver=BacktestApprover(),
         limits=account.risk_limits(),
-        bar_type=bar_type,
-        leverage={str(instrument.id): leverage_factor},
+        sizing=sizing,
+        cost=lambda notional: order_cost_eur(notional, system),
+        traded=symbol,
+        instrument=traded,
+        leverage=leverage_factor,
+        bar_types=bar_types,
+        history=history,
     )
 
     engine = BacktestEngine(BacktestEngineConfig(logging=LoggingConfig(bypass_logging=True)))
@@ -105,39 +130,60 @@ def run_backtest(
             # Only the opening trade moves the market. Bars just tell the strategy the close.
             bar_execution=False,
         )
-        engine.add_instrument(instrument)
-        engine.add_data([_opening_trade(instrument, p) for p in prices])
-        engine.add_data([_daily_bar(instrument, bar_type, p) for p in prices])
+        for instrument in (traded, *others.values()):
+            engine.add_instrument(instrument)
+        engine.add_data(openings)
+        for bar_type in bar_types.values():
+            selected = [bar for bar in bars if bar.bar_type == bar_type]
+            if selected:
+                engine.add_data(selected)
         engine.add_strategy(pipeline)
         engine.run()
-        fills = [
-            Fill(
-                time=_EPOCH + timedelta(microseconds=order.ts_last // 1000),
-                quantity=int(order.filled_qty) * (1 if order.side == OrderSide.BUY else -1),
-                price=order.last_event.last_px.as_decimal(),
-                cost_eur=order.last_event.commission.as_decimal(),
-            )
-            for order in engine.cache.orders_closed()
+        orders = engine.cache.orders()
+        filled = [
+            order for order in orders if order.is_closed and order.filled_qty == order.quantity
         ]
-        unfinished = engine.cache.orders_open_count() + engine.cache.orders_inflight_count()
-        if unfinished or len(fills) != engine.cache.orders_total_count():
-            raise RuntimeError("some orders did not fill completely")
+        unfilled = [order for order in orders if order.is_closed and order.filled_qty == 0]
+        if len(filled) + len(unfilled) != len(orders):
+            raise RuntimeError("some orders were neither filled completely nor cancelled")
         return BacktestResult(
             start_equity_eur=Decimal(account.capital_cap_eur),
             equity_curve=pipeline.equity_curve,
-            fills=sorted(fills, key=lambda fill: fill.time),
+            fills=sorted((_fill(order) for order in filled), key=lambda fill: fill.time),
+            unfilled_entries=len(unfilled),
         )
     finally:
         engine.dispose()
 
 
-def _nanos(day: date, at: time) -> int:
-    moment = datetime.combine(day, at, tzinfo=XETRA_ZONE)
+def _instrument(symbol: str, venue: Venue, decimals: int) -> Equity:
+    return Equity(
+        instrument_id=InstrumentId(Symbol(symbol), venue),
+        raw_symbol=Symbol(symbol),
+        currency=EUR,
+        price_precision=decimals,
+        price_increment=Price(Decimal(1).scaleb(-decimals), decimals),
+        lot_size=Quantity.from_int(1),
+        ts_event=0,
+        ts_init=0,
+    )
+
+
+def _fill(order: Order) -> Fill:
+    return Fill(
+        time=_EPOCH + timedelta(microseconds=order.ts_last // 1000),
+        quantity=int(order.filled_qty) * (1 if order.side == OrderSide.BUY else -1),
+        price=order.last_event.last_px.as_decimal(),
+        cost_eur=order.last_event.commission.as_decimal(),
+    )
+
+
+def _nanos(moment: datetime) -> int:
     return (moment - _EPOCH) // timedelta(microseconds=1) * 1000
 
 
 def _opening_trade(instrument: Instrument, price: DailyPrice) -> TradeTick:
-    ts = _nanos(price.day, XETRA_OPEN)
+    ts = _nanos(price.session.open_on(price.day))
     return TradeTick(
         instrument_id=instrument.id,
         price=Price(price.open, instrument.price_precision),
@@ -149,15 +195,14 @@ def _opening_trade(instrument: Instrument, price: DailyPrice) -> TradeTick:
     )
 
 
-def _daily_bar(instrument: Instrument, bar_type: BarType, price: DailyPrice) -> Bar:
-    ts = _nanos(price.day, XETRA_CLOSE)
-    decimals = instrument.price_precision
-    opening, close = Price(price.open, decimals), Price(price.close, decimals)
+def _bar(bar_type: BarType, close: Price, closed_at: datetime) -> Bar:
+    """A bar that only carries the close: nothing else of it is ever used."""
+    ts = _nanos(closed_at)
     return Bar(
         bar_type=bar_type,
-        open=opening,
-        high=max(opening, close),
-        low=min(opening, close),
+        open=close,
+        high=close,
+        low=close,
         close=close,
         volume=_PRINT_SIZE,
         ts_event=ts,

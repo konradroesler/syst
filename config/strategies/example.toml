@@ -5,5 +5,20 @@
 average_days = 20
 
 # Fraction of equity to hold when invested. Range 0-1.
-# Below 1 so that an opening price above the last close is still affordable.
+# Below 1 to keep some cash.
 target_weight = 0.95
+
+# Yearly volatility the position should not exceed, as a fraction. Range 0.01-0.6.
+# In more volatile markets a smaller position is bought.
+vol_target = 0.2
+
+# Trading days used to measure volatility. Range 10-250.
+vol_window = 20
+
+# Adjust the size of an open position every day. true or false.
+# Off: small daily adjustments each cost the minimum commission.
+resize_open_positions = false
+
+# Highest price for an entry, as a fraction above the last close. Range 0-0.05.
+# An entry that opens above it is cancelled.
+entry_limit_offset = 0.01

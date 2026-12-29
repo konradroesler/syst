@@ -70,7 +70,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     result = TrialLog(args.trials, clock=LiveClock().utc_now).run(
         trial,
         lambda: run_backtest(
-            strategy=ExampleStrategy(settings), prices=prices, account=account, system=system
+            strategy=ExampleStrategy(settings),
+            prices=prices,
+            account=account,
+            system=system,
+            sizing=settings.sizing_rules(),
         ),
     )
     print(format_report(args.strategy, result))

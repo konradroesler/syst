@@ -1,9 +1,15 @@
+from pathlib import Path
+
+import msgspec
 import pytest
 
-from trading.config.settings import ExampleStrategySettings
+from trading.config.settings import ExampleStrategySettings, load
 from trading.strategy.example import ExampleStrategy
 
-STRATEGY = ExampleStrategy(ExampleStrategySettings(average_days=3, target_weight=0.9))
+SETTINGS = load(
+    Path(__file__).parents[2] / "config" / "strategies" / "example.toml", ExampleStrategySettings
+)
+STRATEGY = ExampleStrategy(msgspec.structs.replace(SETTINGS, average_days=3, target_weight=0.9))
 
 
 @pytest.mark.parametrize(

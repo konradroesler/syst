@@ -7,18 +7,24 @@ from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 
+import msgspec
 import pytest
 
-from trading.config.settings import ExampleStrategySettings
 from trading.execution.pipeline import EquityPoint
 from trading.execution.simulated import BacktestResult, Fill
 from trading.research.code_version import CodeVersion, code_version
 from trading.research.trials import DataKind, Trial, TrialLog
 
+
+class Settings(msgspec.Struct, frozen=True):
+    average_days: int
+    target_weight: float
+
+
 NOW = datetime(2020, 1, 1, 8, tzinfo=UTC)
 TRIAL = Trial(
     strategy="invented",
-    strategy_settings=ExampleStrategySettings(average_days=20, target_weight=0.5),
+    strategy_settings=Settings(average_days=20, target_weight=0.5),
     environment={},
     data_kind=DataKind.REAL,
     data_id="abc",
@@ -47,7 +53,7 @@ def log(path: Path) -> TrialLog:
 
 
 def with_average(days: int) -> Trial:
-    settings = ExampleStrategySettings(average_days=days, target_weight=0.5)
+    settings = Settings(average_days=days, target_weight=0.5)
     return replace(TRIAL, strategy_settings=settings)
 
 

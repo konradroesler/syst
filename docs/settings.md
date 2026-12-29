@@ -35,12 +35,21 @@ slippage_rate x value`, rounded up to a cent.
 `min_order_eur` applies to anything that enlarges a position, never to exits. Small daily top-ups
 of an existing position are therefore skipped too.
 
+## Every file in `strategies/`
+
+| Setting | Default | Unit | Allowed | Why |
+| --- | --- | --- | --- | --- |
+| `vol_target` | 0.2 | fraction a year | 0.01 to 0.6 | Smaller positions in volatile markets, never larger ones |
+| `vol_window` | 20 | trading days | 10 to 250 | Days used to measure volatility |
+| `resize_open_positions` | false | | true, false | Off: small daily adjustments each cost the minimum commission |
+| `entry_limit_offset` | 0.01 | fraction above the last close | 0 to 0.05 | An entry that opens above it is cancelled |
+
 ## `strategies/example.toml`
 
 | Setting | Default | Unit | Allowed | Why |
 | --- | --- | --- | --- | --- |
 | `average_days` | 20 | trading days | 2 to 400 | Short, so the example trades often |
-| `target_weight` | 0.95 | fraction of equity | 0 to 1 | Leaves cash for a higher opening price |
+| `target_weight` | 0.95 | fraction of equity | 0 to 1 | Keeps some cash |
 
 ## `data_review.toml`
 

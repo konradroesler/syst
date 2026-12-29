@@ -14,6 +14,7 @@ from msgspec import Meta
 
 from trading.data.checks import CheckLimits
 from trading.risk.check import RiskLimits
+from trading.sizing.whole_shares import SizingRules
 
 
 class _Settings(msgspec.Struct, frozen=True, forbid_unknown_fields=True, kw_only=True):
@@ -54,7 +55,24 @@ class AccountSettings(_Settings, frozen=True):
         )
 
 
-class ExampleStrategySettings(_Settings, frozen=True):
+class StrategySettings(_Settings, frozen=True):
+    """Settings that every strategy has. A strategy adds its own in a subclass."""
+
+    vol_target: Annotated[float, Meta(ge=0.01, le=0.6)]
+    vol_window: Annotated[int, Meta(ge=10, le=250)]
+    resize_open_positions: bool
+    entry_limit_offset: Annotated[float, Meta(ge=0, le=0.05)]
+
+    def sizing_rules(self) -> SizingRules:
+        return SizingRules(
+            vol_target=self.vol_target,
+            vol_window_days=self.vol_window,
+            resize_open_positions=self.resize_open_positions,
+            entry_limit_offset=to_decimal(self.entry_limit_offset),
+        )
+
+
+class ExampleStrategySettings(StrategySettings, frozen=True):
     average_days: Annotated[int, Meta(ge=2, le=400)]
     target_weight: Annotated[float, Meta(ge=0, le=1)]
 

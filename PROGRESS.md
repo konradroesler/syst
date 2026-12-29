@@ -19,9 +19,9 @@ A milestone is ticked only after Konrad has run its acceptance test.
 Milestone 3. In order; each is one reviewable change with its tests. Tasks 1 to 9 use invented prices only: no variant runs on real prices before task 10.
 
 - [x] 1. Trial log in SQLite: every backtest is recorded with settings, code version, data snapshot, daily returns and result, or the error if it failed. No way to delete a trial; uncommitted code is refused on real data
-- [ ] 2. Signals from one series, trades in another: the strategy sees the S&P 500 and the pipeline trades the ETF. Look-ahead test across the New York and Xetra calendars
+- [x] 2. Signals from one series, trades in another: the strategy sees the S&P 500 and the pipeline trades the ETF. Look-ahead test across the New York and Xetra calendars
 - [ ] 3. Price history for the traded ETF: simulated and real prices joined in March 2010, with believable opening prices before that (SPY's overnight move)
-- [ ] 4. Volatility scaling in the sizing stage: `vol_target`, `vol_window`
+- [x] 4. Volatility scaling in the sizing stage: `vol_target`, `vol_window`
 - [ ] 5. RSI(2) with the optional trend filter, checked against hand-calculated values
 - [ ] 6. Metrics: Sharpe above the euro overnight rate, maximum drawdown, Deflated Sharpe; checked against published examples
 - [ ] 7. Benchmarks: holding the same ETF and the unleveraged index, with the same costs and account size

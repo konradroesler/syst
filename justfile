@@ -35,5 +35,6 @@ check-simulation *args:
 
 # Apply formatting and safe lint fixes
 fix:
+    ruff format .
     ruff check --fix .
     ruff format .
