@@ -1,7 +1,7 @@
 # Progress
 
-**Current milestone:** 3, Research (built, waiting for acceptance)
-**Next step:** Konrad runs the milestone 3 acceptance test: `just research` in `syst-private`
+**Current milestone:** 4, Risk, approval, ledger (planned)
+**Next step:** Konrad answers the milestone 4 questions below, then task 1
 
 ## Milestones
 
@@ -9,40 +9,46 @@ A milestone is ticked only after Konrad has run its acceptance test.
 
 - [x] **1 Foundation:** one command runs all tests and the example backtest on the NixOS laptop
 - [x] **2 Data:** corrupted test data is rejected; the simulated ETF stays within 1 percentage point a year of the real one
-- [ ] **3 Research:** one command produces a report with pass or fail for each criterion
+- [x] **3 Research:** one command produces a report with pass or fail for each criterion
 - [ ] **4 Risk, approval, ledger:** every row of the spec's risk table has been triggered in a test
 - [ ] **5 Paper:** two months without an unexplained mismatch, at least 10 completed round trips
 - [ ] **6 Live:** a strategy has passed and Konrad has confirmed
 
 ## Current tasks
 
-Milestone 3. In order; each is one reviewable change with its tests. Tasks 1 to 9 use invented prices only: no variant runs on real prices before task 10.
+Milestone 4, draft. In order; each is one reviewable change. Everything in `risk/`, `approval/` and `execution/` starts with a failing test. No real broker and no real money: orders go to a simulated broker.
 
-- [x] 1. Trial log in SQLite: every backtest is recorded with settings, code version, data snapshot, daily returns and result, or the error if it failed. No way to delete a trial; uncommitted code is refused on real data
-- [x] 2. Signals from one series, trades in another: the strategy sees the S&P 500 and the pipeline trades the ETF. Look-ahead test across the New York and Xetra calendars
-- [x] 3. Price history for the traded ETF: simulated and real prices joined in March 2010, with believable opening prices before that (SPY's overnight move)
-- [x] 4. Volatility scaling in the sizing stage: `vol_target`, `vol_window`
-- [x] 5. RSI(2) with the optional trend filter, checked against hand-calculated values
-- [x] 6. Metrics: Sharpe above the euro overnight rate, maximum drawdown, Deflated Sharpe; checked against published examples
-- [x] 7. Benchmarks: holding the same ETF and the unleveraged index, with the same costs and account size
-- [x] 8. Walk-forward runner: settings are chosen on past years only and applied to the next year
-- [x] 9. The five pass criteria, and `just research`: one report with pass or fail for each criterion and variant. Criterion 5 shows LOCKED and counts as not passed
-- [x] 10. Run A to D once, by the rules already fixed in the spec
-- [x] 11. Opening the locked years: allowed for one chosen variant, once, and recorded in the trial log. Built and tested with invented data, not used
-- [x] 12. Docs: how to add a strategy, how to read the report
+- [ ] 1. Decide how the daily run executes orders: try NautilusTrader's live node with its simulated execution, including restart, reconciliation and order queries. Use it if it covers the risk table, otherwise put a small broker interface around it. Write down the decision
+- [ ] 2. One shared function for a day's decision (strategy, sizing, risk), used by the backtest and the daily run. Test: replaying a day gives the same orders
+- [ ] 3. Ledger in SQLite: append-only events for decisions, proposals, answers, orders, fills, deposits, freezes; positions and cash are derived from them
+- [ ] 4. Simulated broker that can fail on request: lost connection, unknown order status, duplicate message, partial fill, wrong position
+- [ ] 5. Orders that cannot be sent twice: the intention is written to the ledger first, with a fixed order ID; after a restart or disconnect the broker is asked before anything else
+- [ ] 6. Reconciliation of ledger and broker, before and after trading. A difference freezes the system
+- [ ] 7. Freeze: survives restarts, stops all orders including automatic exits, and is lifted only by Konrad after reconciliation succeeds
+- [ ] 8. Drawdown and daily-loss limits, with deposits and withdrawals excluded; the same code in the backtest
+- [ ] 9. Approval rules without Telegram: expiry of entries, reminders and automatic exits, each approval valid once and only for the exact order; the risk check runs again before sending
+- [ ] 10. Telegram: proposals with buttons, `/stop`, `/resume`, alerts and the daily summary; accepts one account only. Tests use a fake server
+- [ ] 11. The daily run from 08:00 to 09:45 with an injected clock: late start, missed days, failed data check, software error. The time and approval settings of the spec
+- [ ] 12. Trade export in EUR
+- [ ] 13. One test for every row of the risk table, listed by name; a runbook entry for each alert
 
-Acceptance: `just research` states pass or fail for each criterion.
+Acceptance: `just check-risk` lists every row of the risk table with the test that triggered it.
 
-Not covered: the drawdown and daily-loss limits arrive in milestone 4 and can change results, so the chosen variant is run again then.
+Not covered: IBKR, the systemd timer, backups and the weekly dummy strategy come in milestone 5.
 
 ## Open questions
 
-- Rules for opening the locked years that the spec does not state: the variant must have passed criteria 1 to 4, and it keeps the settings chosen on 1999-2023 for all of 2024-2026. Add them to the spec?
+1. Can a drawdown exit be rejected? The risk table says "propose exits", but the order of precedence puts risk limits above approval.
+2. When may a backtest buy again after the 20% drawdown exit? Live, only Konrad resets it.
+3. How does the system learn about deposits and withdrawals?
+4. Telegram: a library, or a small client on Python's standard library?
+5. What happens when Telegram cannot be reached?
 
 ## Decisions
 
 Newest first: date, decision, reason.
 
+- 2026-12-29: Only a variant that passed criteria 1 to 4 may open the locked years, with its settings from 1999-2023
 - 2026-12-29: Position size is kept after entry, entries above their limit are cancelled, criterion 4 moves only grid settings, and benchmarks buy once. In the spec before the real run
 - 2026-12-29: RSI(2), its settings and results live in a private repository, `syst-private`; the framework stays here
 - 2026-12-29: Before 2010, opening prices use SPY's overnight move, because Yahoo's S&P 500 opens equal the previous close until about 2007
@@ -67,6 +73,7 @@ Newest first: date, decision, reason.
 
 Newest first, one or two lines per session: what changed, what is untested.
 
+- 2026-12-29: Milestone 3 accepted by Konrad. Milestone 4 drafted.
 - 2026-12-29: Milestone 2 accepted by Konrad. Milestone 3 planned, research rules fixed in the spec, trial log built (`just trials`). Tasks 2 to 9 done: engine, price history, metrics, walk-forward, criteria; RSI(2) and `just research` are in `syst-private`. The real run (task 10) is done; its report is in `syst-private`. Opening the locked years is built and tested with invented data, never used. Untested: `just download --include-locked`.
 - 2026-12-29: Formula corrected and committed before the repeat test. `just check-simulation` passes: gap +0.02 points a year on 2017-2023, spread 0.92%. Single years are off by up to 4 points in the test period.
 - 2026-12-28: Data storage, checks, downloaders, research lock and simulation test built. `just check-simulation` fails, see open questions. Stored prices run through the engine in a test, but there is no command for it until the trial log exists (milestone 3). Untested: `--include-locked`.
