@@ -17,7 +17,6 @@ class Observation:
 class Source(Enum):
     YAHOO = "yfinance"
     ECB = "ecb"
-    FRED = "fred"
 
 
 @dataclass(frozen=True)
@@ -28,20 +27,22 @@ class SeriesSpec:
     source: Source
     symbol: str
     start: date
-    # exchange_calendars code, or None when every calendar day has a value.
-    calendar: str | None
+    calendar: str  # exchange_calendars code: the days that must have a value
     # Interest rates stay unchanged for weeks and jump by large ratios near zero, so the move
     # and stale checks make no sense for them. They can also be zero or negative.
     is_price: bool = True
     # The newest value appears this many days late.
     publish_lag_days: int = 0
+    # Set for a series that is no longer published.
+    final_day: date | None = None
 
 
 SP500 = "sp500"
 SP500_TOTAL_RETURN = "sp500_total_return"
 ETF_2X = "etf_2x"
 EURUSD = "eurusd"
-US_OVERNIGHT = "us_overnight"
+EONIA = "eonia"
+ESTR = "estr"
 
 # US series start in 1998, so that averages are warm when EUR history starts in 1999.
 SERIES: dict[str, SeriesSpec] = {
@@ -53,12 +54,22 @@ SERIES: dict[str, SeriesSpec] = {
         SeriesSpec(ETF_2X, Source.YAHOO, "18MF.DE", date(2010, 3, 4), "XETR"),
         # The ECB publishes a rate on every Xetra trading day.
         SeriesSpec(EURUSD, Source.ECB, "EXR.D.USD.EUR.SP00.A", date(1999, 1, 4), "XETR"),
+        # Euro overnight rates, in percent. EONIA was replaced by the euro short-term rate.
         SeriesSpec(
-            US_OVERNIGHT,
-            Source.FRED,
-            "DFF",
-            date(1998, 1, 1),
-            calendar=None,
+            EONIA,
+            Source.ECB,
+            "EON.D.EONIA_TO.RATE",
+            date(1999, 1, 4),
+            "XETR",
+            is_price=False,
+            final_day=date(2021, 12, 31),
+        ),
+        SeriesSpec(
+            ESTR,
+            Source.ECB,
+            "EST.B.EU000A2X2A25.WT",
+            date(2019, 10, 1),
+            "XETR",
             is_price=False,
             publish_lag_days=5,
         ),

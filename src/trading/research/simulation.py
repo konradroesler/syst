@@ -15,13 +15,21 @@ from trading.config.settings import SystemSettings, load
 from trading.data.leverage import (
     AMUNDI_USA_2X,
     LeveragedEtf,
-    simulate_usd,
+    euro_overnight,
+    simulate,
     to_eur,
     yearly_return,
 )
 from trading.data.research import ResearchData
 from trading.data.review import Review
-from trading.data.series import ETF_2X, EURUSD, SP500_TOTAL_RETURN, US_OVERNIGHT, Observation
+from trading.data.series import (
+    EONIA,
+    ESTR,
+    ETF_2X,
+    EURUSD,
+    SP500_TOTAL_RETURN,
+    Observation,
+)
 from trading.data.store import Store
 
 FIT_END = date(2016, 12, 31)
@@ -31,9 +39,8 @@ MAX_YEARLY_GAP = 0.01
 
 @dataclass(frozen=True)
 class Inputs:
-    index: Sequence[Observation]  # total return, USD
+    index_eur: Sequence[Observation]  # total return
     overnight_percent: Sequence[Observation]
-    usd_per_eur: Sequence[Observation]
     real: Sequence[Observation]  # the ETF, EUR
 
 
@@ -60,18 +67,14 @@ class SimulationReport:
         return abs(self.test.gap) <= MAX_YEARLY_GAP
 
 
-def simulate(inputs: Inputs, spread: float, etf: LeveragedEtf) -> list[Observation]:
-    usd = simulate_usd(inputs.index, inputs.overnight_percent, spread, etf)
-    return to_eur(usd, inputs.usd_per_eur)
-
-
 def fit_spread(inputs: Inputs, etf: LeveragedEtf, start: date, end: date) -> float:
     """The spread that makes the annualised returns equal. More spread always means less return."""
     target = yearly_return(inputs.real, start, end)
     low, high = -0.2, 0.2
     for _ in range(40):
         middle = (low + high) / 2
-        if yearly_return(simulate(inputs, middle, etf), start, end) > target:
+        simulated = simulate(inputs.index_eur, inputs.overnight_percent, middle, etf)
+        if yearly_return(simulated, start, end) > target:
             low = middle
         else:
             high = middle
@@ -83,7 +86,7 @@ def fit_spread(inputs: Inputs, etf: LeveragedEtf, start: date, end: date) -> flo
 def evaluate(inputs: Inputs, etf: LeveragedEtf) -> SimulationReport:
     start = inputs.real[0].day
     spread = fit_spread(inputs, etf, start, FIT_END)
-    simulated = simulate(inputs, spread, etf)
+    simulated = simulate(inputs.index_eur, inputs.overnight_percent, spread, etf)
 
     def period(label: str, first: date, last: date) -> Period:
         return Period(
@@ -136,9 +139,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     report = evaluate(
         Inputs(
-            index=data.series(SP500_TOTAL_RETURN),
-            overnight_percent=data.series(US_OVERNIGHT),
-            usd_per_eur=data.series(EURUSD),
+            index_eur=to_eur(data.series(SP500_TOTAL_RETURN), data.series(EURUSD)),
+            overnight_percent=euro_overnight(data.series(EONIA), data.series(ESTR)),
             real=data.series(ETF_2X),
         ),
         AMUNDI_USA_2X,

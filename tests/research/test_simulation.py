@@ -3,9 +3,9 @@ from datetime import date, timedelta
 
 import pytest
 
-from trading.data.leverage import AMUNDI_USA_2X
+from trading.data.leverage import AMUNDI_USA_2X, simulate
 from trading.data.series import Observation
-from trading.research.simulation import FIT_END, TEST_END, Inputs, evaluate, format_report, simulate
+from trading.research.simulation import FIT_END, TEST_END, Inputs, evaluate, format_report
 
 START = date(2012, 1, 2)
 DAYS = [
@@ -23,15 +23,15 @@ def invented(*, spread: float, yearly_drift_after_fit: float = 0.0) -> Inputs:
     for day in DAYS:
         index.append(Observation(day, level))
         level *= 1 + rng.gauss(0.0004, 0.01)
-    base = Inputs(index, [Observation(START, 1.0)], [Observation(START, 1.25)], [])
+    overnight = [Observation(START, 1.0)]
     real = [
         Observation(
             row.day,
             row.close * (1 + yearly_drift_after_fit) ** (max((row.day - FIT_END).days, 0) / 365.25),
         )
-        for row in simulate(base, spread, AMUNDI_USA_2X)
+        for row in simulate(index, overnight, spread, AMUNDI_USA_2X)
     ]
-    return Inputs(base.index, base.overnight_percent, base.usd_per_eur, real)
+    return Inputs(index, overnight, real)
 
 
 def test_known_spread_is_recovered() -> None:

@@ -11,7 +11,8 @@ from itertools import pairwise
 
 from trading.data.series import Observation
 
-_TRADING_DAYS = 252
+# MSCI switched its EUR indexes from EONIA to the euro short-term rate on this day.
+ESTR_FROM = date(2021, 9, 1)
 _DAYS_PER_YEAR = 365.25
 
 
@@ -25,24 +26,37 @@ class LeveragedEtf:
 AMUNDI_USA_2X = LeveragedEtf(leverage=2.0, yearly_fee=0.005)
 
 
-def daily_return(index_return: float, overnight: float, spread: float, etf: LeveragedEtf) -> float:
-    financing = (etf.leverage - 1) * (overnight + spread) / _TRADING_DAYS
-    return etf.leverage * index_return - financing - etf.yearly_fee / _TRADING_DAYS
+def period_return(
+    index_return_eur: float, overnight: float, spread: float, days: int, etf: LeveragedEtf
+) -> float:
+    """Return from one trading day to the next, `days` calendar days later."""
+    financing = (etf.leverage - 1) * (overnight + spread) * days / 360
+    return etf.leverage * index_return_eur - financing - etf.yearly_fee * days / 365
 
 
-def simulate_usd(
-    index: Sequence[Observation],
+def euro_overnight(eonia: Sequence[Observation], estr: Sequence[Observation]) -> list[Observation]:
+    """One series in percent: EONIA, then the euro short-term rate."""
+    return [
+        *(row for row in eonia if row.day < ESTR_FROM),
+        *(row for row in estr if row.day >= ESTR_FROM),
+    ]
+
+
+def simulate(
+    index_eur: Sequence[Observation],
     overnight_percent: Sequence[Observation],
     spread: float,
     etf: LeveragedEtf,
 ) -> list[Observation]:
-    """Value of 1 USD invested on the first day of the total-return index."""
+    """Value of 1 EUR invested on the first day of the index (total return, in EUR)."""
     rates = Lookup(overnight_percent)
     level = 1.0
-    levels = [Observation(index[0].day, level)]
-    for old, new in pairwise(index):
-        overnight = rates.at(new.day) / 100
-        level *= 1 + daily_return(new.close / old.close - 1, overnight, spread, etf)
+    levels = [Observation(index_eur[0].day, level)]
+    for old, new in pairwise(index_eur):
+        # The rate of the earlier day is the one paid until the later day.
+        overnight = rates.at(old.day) / 100
+        days = (new.day - old.day).days
+        level *= 1 + period_return(new.close / old.close - 1, overnight, spread, days, etf)
         levels.append(Observation(new.day, level))
     return levels
 

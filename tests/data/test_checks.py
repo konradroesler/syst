@@ -6,7 +6,7 @@ import pytest
 
 from trading.data.checks import CheckLimits, CheckName, Problem, check_series, expected_days
 from trading.data.review import Accepted, Review, Split
-from trading.data.series import EURUSD, SERIES, SP500, US_OVERNIGHT, Observation, SeriesSpec
+from trading.data.series import EONIA, ESTR, EURUSD, SERIES, SP500, Observation, SeriesSpec
 
 LIMITS = CheckLimits(max_daily_move=0.15, max_unchanged_closes=3, max_history_change=0.0001)
 SPEC: SeriesSpec = replace(SERIES[SP500], start=date(2015, 1, 2))
@@ -66,13 +66,17 @@ def test_rounding_by_the_source_is_not_changed_history() -> None:
 
 
 def test_rates_may_be_flat_zero_or_negative_but_not_missing() -> None:
-    spec = replace(SERIES[US_OVERNIGHT], start=date(2015, 1, 1))
+    spec = replace(SERIES[ESTR], start=date(2015, 1, 2))
     days = expected_days(spec, END)
-    assert days[-1] == date(2015, 1, 25)  # five days of publication lag
+    assert days[-1] == date(2015, 1, 23)  # five days of publication lag, then a weekend
     rows = [Observation(day, 0.0) for day in days]
     rows[-1] = replace(rows[-1], close=-0.1)
     assert check_series(spec, rows, end=END, limits=LIMITS) == []
     assert check_series(spec, rows[1:], end=END, limits=LIMITS)[0].check is CheckName.MISSING_DAY
+
+
+def test_nothing_is_expected_after_a_series_ended() -> None:
+    assert expected_days(SERIES[EONIA], date(2023, 12, 31))[-1] == date(2021, 12, 30)
 
 
 def test_expected_days_skip_weekends_and_holidays() -> None:

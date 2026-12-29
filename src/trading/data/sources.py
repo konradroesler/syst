@@ -50,14 +50,6 @@ def fetch_ecb(spec: SeriesSpec, end: date) -> pa.Table:
     return parse_csv(text, day="TIME_PERIOD", value="OBS_VALUE")
 
 
-def fetch_fred(spec: SeriesSpec, end: date) -> pa.Table:
-    text = _curl(
-        "https://fred.stlouisfed.org/graph/fredgraph.csv"
-        f"?id={spec.symbol}&cosd={spec.start}&coed={end}"
-    )
-    return parse_csv(text, day="observation_date", value=spec.symbol)
-
-
 def parse_csv(text: str, *, day: str, value: str) -> pa.Table:
     """Two columns of a CSV file. An empty value (a holiday) becomes null."""
     reader = csv.DictReader(text.splitlines())
@@ -77,7 +69,7 @@ def parse_csv(text: str, *, day: str, value: str) -> pa.Table:
 
 
 def _curl(url: str) -> str:
-    """Use curl, because FRED drops connections from Python's own HTTP clients."""
+    """Use curl: the ECB answers slowly, and Python's requests library timed out on it."""
     command = ["curl", "--silent", "--show-error", "--fail", "--max-time", str(_TIMEOUT_S), url]
     result = subprocess.run(command, capture_output=True, text=True, check=False)
     if result.returncode != 0:
@@ -88,5 +80,4 @@ def _curl(url: str) -> str:
 FETCHERS: Mapping[Source, Fetch] = {
     Source.YAHOO: fetch_yahoo,
     Source.ECB: fetch_ecb,
-    Source.FRED: fetch_fred,
 }

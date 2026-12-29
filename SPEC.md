@@ -97,7 +97,7 @@ Version 1 uses free daily data only. IBKR price history is not part of the free 
 | S&P 500 price and total-return index | yfinance | Signals, long history |
 | ETF prices on Xetra | yfinance | Backtest fills, valuation |
 | EUR/USD reference rate | European Central Bank | Converting index history to EUR |
-| US overnight interest rate | FRED | Financing cost of simulated leverage |
+| Euro overnight rate (EONIA, then €STR) | European Central Bank | Financing cost of simulated leverage |
 
 **Checks on every download:** missing days against the exchange calendar, zero or negative prices, daily moves above 15%, stale values, and changes to already stored history. A failed check blocks new entries and sends an alert.
 
@@ -106,15 +106,16 @@ Version 1 uses free daily data only. IBKR price history is not part of the free 
 **Simulated leverage before 2009.** The first traded ETF launched on [16 June 2009](https://www.justetf.com/en/etf-profile.html?isin=FR0010755611), so 2008 has to be simulated from the index:
 
 ```math
-r^{(L)}_t = L\,r_t - (L-1)\,\frac{f_t + s}{252} - \frac{\mathrm{TER}}{252}
+r^{(L)}_t = L\,r_t - (L-1)\,(f_{t-1} + s)\,\frac{T}{360} - \mathrm{TER}\,\frac{T}{365}
 ```
 
-Here L is the leverage factor, r the index’s daily total return, f the overnight rate and s a financing spread. The result is then converted to EUR. EUR history starts in 1999, because the euro and its reference rate do not exist before then.
+Here L is the leverage factor, r the index’s total return **measured in EUR**, f the euro overnight rate, s a financing spread and T the number of calendar days since the previous trading day. The first two terms follow [MSCI’s methodology](https://www.msci.com/eqb/methodology/meth_docs/MSCI_Short_and_Leveraged_Daily_Indexes_Methodology_Aug2021.pdf) for an index calculated in EUR, which is the ETF’s benchmark. Currency moves are therefore doubled too. The overnight rate is EONIA until August 2021 and €STR from September 2021. EUR history starts in 1999, because the euro and its reference rate do not exist before then.
 
-**Testing the simulation.** The spread is fitted to the real ETF from its launch in 2009 to 2016 and tested on 2017–2023, because a spread fitted on the test years would make the gap small by construction. If the simulated and real annualised returns over 2017–2023 differ by more than 1 percentage point, the simulation is not used. The gap of each single year is reported as well.
+**Testing the simulation.** The spread is fitted to the real ETF from its first available Xetra price in March 2010 to 2016 and tested on 2017–2023, because a spread fitted on the test years would make the gap small by construction. If the simulated and real annualised returns over 2017–2023 differ by more than 1 percentage point, the simulation is not used. The gap of each single year is reported as well.
 
 - **Index mismatch counts.** The simulation uses the S&P 500 and the ETF tracks MSCI USA. The limit includes that difference, because the backtest has it too. It is also reported separately if MSCI USA data is available.
 - **2024–2026 is not used**, neither for the fit nor for the test.
+- **The formula was corrected once.** The first version doubled the USD return, used the US rate and failed the test with a gap of 3.37 points. The correction follows the methodology and was fixed before the test was repeated, but 2017–2023 had been seen by then.
 
 ## Research and first strategy
 
@@ -191,6 +192,9 @@ Settings live in three TOML files: `system.toml`, `account.toml` and one file pe
 | `order_time` | 09:05 | 09:00–17:00 | System |
 | `entry_cancel_time` | 09:30 | After `order_time` | System |
 | `max_daily_move_check` | 15% | 5–50% | System |
+| `max_unchanged_closes` | 5 days | 2–20 | System |
+| `max_history_change` | 0.01% | 0–1% | System |
+| `research_unlocked` | false | true, false | System |
 | `commission_rate` | 0.05% of order value | 0–5% | System |
 | `commission_min_eur` | 1.25 | 0–100 | System |
 | `exchange_fee_eur` | 0.20 | 0–100 | System |

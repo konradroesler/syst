@@ -39,10 +39,10 @@ class CheckLimits:
 def expected_days(spec: SeriesSpec, end: date) -> list[date]:
     """Days that must have a value, from the start of the series to `end`."""
     last = end - timedelta(days=spec.publish_lag_days)
+    if spec.final_day is not None:
+        last = min(last, spec.final_day)
     if last < spec.start:
         return []
-    if spec.calendar is None:
-        return [spec.start + timedelta(days=i) for i in range((last - spec.start).days + 1)]
     # A calendar must be longer than a few days, so ask for some extra and cut it.
     calendar = exchange_calendars.get_calendar(
         spec.calendar, start=spec.start - timedelta(days=30), end=last + timedelta(days=30)
