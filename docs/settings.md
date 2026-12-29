@@ -10,6 +10,9 @@ together with the feature it controls.
 
 | Setting | Default | Unit | Allowed | Why |
 | --- | --- | --- | --- | --- |
+| `run_time` | 08:00 | Berlin time | any | Start of the daily run |
+| `order_time` | 09:05 | Berlin time | 09:00 to 17:00 | Orders go out; entries without approval expire |
+| `entry_cancel_time` | 09:30 | Berlin time | after `order_time` | Unfilled entries are cancelled, unfilled exits become market orders |
 | `commission_rate` | 0.0005 | fraction of order value | 0 to 0.05 | IBKR's rate for European ETFs |
 | `commission_min_eur` | 1.25 | EUR per order | 0 to 100 | Dominates the cost of a small order |
 | `exchange_fee_eur` | 0.20 | EUR per order | 0 to 100 | Assumed, not a published price |
@@ -26,13 +29,16 @@ slippage_rate x value`, rounded up to a cent.
 
 | Setting | Default | Unit | Allowed | Why |
 | --- | --- | --- | --- | --- |
-| `capital_cap_eur` | 1000 | EUR | above 0 | Starting capital of a backtest |
+| `capital_cap_eur` | 1000 | EUR | above 0 | Starting capital of a backtest. In paper and live trading, deposits above it are ignored |
 | `allow_short` | false | | true, false | Version 1 is long-only |
 | `max_gross_weight` | 1.0 | fraction of equity | 0 to 1 | Above 1 would mean borrowing |
 | `max_effective_exposure` | 2.0 | fraction of equity | 0 to 3 | Gross weight times leverage factor |
 | `min_order_eur` | 400 | EUR | 0 or more | Avoids entries that mostly pay commission |
 | `max_drawdown` | 0.20 | fraction below the highest value | 0.01 to 0.5 | Sells everything; entries stay blocked until you reset it |
 | `daily_loss_block` | 0.05 | fraction in one day | 0.01 to 0.2 | Blocks entries in the next run |
+| `approve_entries` | true | | true, false | Entries need your approval |
+| `approve_exits` | true | | true, false | You are asked about exits and can reject them |
+| `auto_exit_on_timeout` | true | | true, false | Exits without an answer go out anyway |
 
 `min_order_eur` applies to anything that enlarges a position, never to exits. Small daily top-ups
 of an existing position are therefore skipped too.

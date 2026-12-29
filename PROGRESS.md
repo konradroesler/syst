@@ -1,7 +1,7 @@
 # Progress
 
 **Current milestone:** 4, Risk, approval, ledger
-**Next step:** milestone 4, task 9: approval rules
+**Next step:** milestone 4, task 11: the daily run
 
 ## Milestones
 
@@ -26,7 +26,7 @@ Milestone 4. In order; each is one reviewable change. Everything in `risk/`, `ap
 - [x] 6. Reconciliation of ledger and broker, before and after trading. A difference freezes the system
 - [x] 7. Freeze: survives restarts, stops all orders including automatic exits, and is lifted only by Konrad after reconciliation succeeds
 - [x] 8. Drawdown and daily-loss limits, with deposits and withdrawals excluded; the same code in the backtest
-- [ ] 9. Approval rules without Telegram: expiry of entries, reminders and automatic exits, each approval valid once and only for the exact order; the risk check runs again before sending
+- [x] 9. Approval rules without Telegram: expiry of entries, reminders and automatic exits, each approval valid once and only for the exact order; the risk check runs again before sending
 - [ ] 10. Telegram: proposals with buttons, `/stop`, `/resume`, alerts and the daily summary; accepts one account only. Tests use a fake server
 - [ ] 11. The daily run from 08:00 to 09:45 with an injected clock: late start, missed days, failed data check, software error. The time and approval settings of the spec
 - [ ] 12. Trade export in EUR

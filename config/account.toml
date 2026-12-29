@@ -25,3 +25,14 @@ max_drawdown = 0.20
 
 # Loss in one day that blocks entries in the next run, as a fraction. Range 0.01-0.2.
 daily_loss_block = 0.05
+
+# Entries need your approval in Telegram. true or false.
+approve_entries = true
+
+# You are asked about exits and can reject them. true or false. Exits caused by max_drawdown can
+# never be rejected.
+approve_exits = true
+
+# Exits without an answer go out at order_time. true or false. With false, a position stays open
+# until you answer, so a loss can grow while you are away.
+auto_exit_on_timeout = true

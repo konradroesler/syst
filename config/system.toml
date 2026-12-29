@@ -1,5 +1,17 @@
 # System settings. Reference: docs/settings.md
 
+# Start of the daily run, in Berlin time. Any time. If the laptop is off, it starts later.
+run_time = 08:00:00
+
+# When orders are sent, in Berlin time. Range 09:00-17:00. Entries without your approval expire
+# then. Reminders for exits come 35 and 15 minutes before. A few minutes after the opening of
+# Xetra, because spreads are widest at 09:00.
+order_time = 09:05:00
+
+# When unfilled entries are cancelled and unfilled exits become market orders, in Berlin time.
+# Must be after order_time. The summary follows 15 minutes later.
+entry_cancel_time = 09:30:00
+
 # Broker commission as a fraction of the order value. Range 0-0.05.
 # IBKR's published rate for European ETFs is 0.05%.
 commission_rate = 0.0005

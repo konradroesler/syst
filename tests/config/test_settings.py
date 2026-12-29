@@ -63,3 +63,19 @@ def test_bad_value_is_refused_and_named(tmp_path: Path, name: str, value: str) -
     path = edited(tmp_path, "account.toml", rf"^{name} = .*$", f"{name} = {value}")
     with pytest.raises(ValueError, match=name):
         load(path, AccountSettings)
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("order_time", "08:59:00"),
+        ("order_time", "17:01:00"),
+        ("order_time", "09:30:00"),  # not before entry_cancel_time
+        ("entry_cancel_time", "09:05:00"),
+        ("run_time", "2020-01-01"),
+    ],
+)
+def test_bad_time_is_refused(tmp_path: Path, name: str, value: str) -> None:
+    path = edited(tmp_path, "system.toml", rf"^{name} = .*$", f"{name} = {value}")
+    with pytest.raises(ValueError, match="_time"):
+        load(path, SystemSettings)

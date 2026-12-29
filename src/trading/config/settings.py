@@ -5,6 +5,7 @@ Defaults are the values in the example files, so the files stay the single place
 """
 
 import tomllib
+from datetime import time
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated
@@ -12,6 +13,7 @@ from typing import Annotated
 import msgspec
 from msgspec import Meta
 
+from trading.approval.rules import ApprovalRules, Schedule
 from trading.data.checks import CheckLimits
 from trading.risk.check import RiskLimits
 from trading.sizing.whole_shares import SizingRules
@@ -22,6 +24,9 @@ class _Settings(msgspec.Struct, frozen=True, forbid_unknown_fields=True, kw_only
 
 
 class SystemSettings(_Settings, frozen=True):
+    run_time: time
+    order_time: time
+    entry_cancel_time: time
     commission_rate: Annotated[float, Meta(ge=0, le=0.05)]
     commission_min_eur: Annotated[float, Meta(ge=0, le=100)]
     exchange_fee_eur: Annotated[float, Meta(ge=0, le=100)]
@@ -30,6 +35,17 @@ class SystemSettings(_Settings, frozen=True):
     max_unchanged_closes: Annotated[int, Meta(ge=2, le=20)]
     max_history_change: Annotated[float, Meta(ge=0, le=0.01)]
     research_unlocked: bool
+
+    def __post_init__(self) -> None:
+        if not time(9) <= self.order_time <= time(17):
+            raise ValueError("`order_time` must be between 09:00 and 17:00")
+        if self.entry_cancel_time <= self.order_time:
+            raise ValueError("`entry_cancel_time` must be after `order_time`")
+        if any(t.tzinfo for t in (self.run_time, self.order_time, self.entry_cancel_time)):
+            raise ValueError("times are in Berlin time and have no offset")
+
+    def schedule(self) -> Schedule:
+        return Schedule(self.run_time, self.order_time, self.entry_cancel_time)
 
     def check_limits(self) -> CheckLimits:
         return CheckLimits(
@@ -47,6 +63,16 @@ class AccountSettings(_Settings, frozen=True):
     min_order_eur: Annotated[int, Meta(ge=0)]
     max_drawdown: Annotated[float, Meta(ge=0.01, le=0.5)]
     daily_loss_block: Annotated[float, Meta(ge=0.01, le=0.2)]
+    approve_entries: bool
+    approve_exits: bool
+    auto_exit_on_timeout: bool
+
+    def approval_rules(self) -> ApprovalRules:
+        return ApprovalRules(
+            approve_entries=self.approve_entries,
+            approve_exits=self.approve_exits,
+            auto_exit_on_timeout=self.auto_exit_on_timeout,
+        )
 
     def risk_limits(self) -> RiskLimits:
         return RiskLimits(
