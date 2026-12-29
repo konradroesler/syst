@@ -86,6 +86,9 @@ class LoggedTrial:
     strategy_settings: str
     data_kind: DataKind
     status: str
+    environment: str
+    first_day: date
+    last_day: date
 
 
 class TrialLog:
@@ -136,12 +139,23 @@ class TrialLog:
             rows = connection.execute(
                 "select id, started_at, strategy, strategy_settings, data_kind,"
                 " case when trial_id is null then 'unfinished'"
-                " when error is not null then error else 'ok' end"
+                " when error is not null then error else 'ok' end,"
+                " environment, first_day, last_day"
                 " from trials left join outcomes on trial_id = id order by id"
             ).fetchall()
         return [
-            LoggedTrial(number, started, strategy, settings, DataKind(kind), status)
-            for number, started, strategy, settings, kind, status in rows
+            LoggedTrial(
+                number,
+                started,
+                strategy,
+                settings,
+                DataKind(kind),
+                status,
+                environment,
+                date.fromisoformat(first),
+                date.fromisoformat(last),
+            )
+            for number, started, strategy, settings, kind, status, environment, first, last in rows
         ]
 
     def returns(self, trial_id: int) -> list[tuple[date, float]]:

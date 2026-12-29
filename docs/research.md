@@ -48,6 +48,10 @@ log was lost or changed.
 | 4 settings moved | Still profitable with each grid setting one value up or down. The worst case is shown |
 | 5 locked years | LOCKED until opened, which counts as not passed |
 
+How high luck alone reaches depends on the number of trials and on how much their Sharpe ratios
+differ. Both are taken from every combination in the log, not only from the current batch, so that
+splitting research into small batches does not make passing easier.
+
 The Deflated Sharpe assumes independent daily returns and independent trials. Neighbouring
 settings are strongly correlated, so counting them all is strict.
 

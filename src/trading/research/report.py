@@ -1,6 +1,7 @@
 """The five pass criteria of SPEC.md, checked for each variant."""
 
-from collections.abc import Sequence
+import json
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from enum import Enum
@@ -80,11 +81,7 @@ def research(runner: Runner, variants: Sequence[Variant[Any]]) -> ResearchReport
     chosen = {
         variant.name: choose_settings(runner, variant, runner.years.test) for variant in variants
     }
-    trial_sharpes = [
-        sharpe(_excess(runner, [x for year in runner.years.test for x in runs[year].returns]))
-        for variant in variants
-        for runs in (runner.run(variant, settings) for settings in variant.combinations())
-    ]
+    trial_sharpes = logged_sharpes(runner)
     trials = runner.log.count_combinations(runner.market.data_kind)
     held = {INDEX_1X, *(variant.instrument for variant in variants)}
     benchmarks = {name: _performance(runner, _hold(runner, name)) for name in sorted(held)}
@@ -93,6 +90,35 @@ def research(runner: Runner, variants: Sequence[Variant[Any]]) -> ResearchReport
         for variant in variants
     ]
     return ResearchReport(runner.market.data_id, runner.years, trials, benchmarks, reports)
+
+
+def logged_sharpes(runner: Runner) -> list[float]:
+    """Daily Sharpe ratio in the test years of every combination in the log, whoever ran it.
+
+    Each counts once, with its newest successful run at normal costs. Runs with doubled costs are
+    the same trial again. A combination that never succeeded has no Sharpe ratio, but still counts
+    in the number of trials.
+    """
+    first, last = date(runner.years.first_test, 1, 1), date(runner.years.last, 12, 31)
+    newest = {
+        (trial.strategy, trial.strategy_settings): trial.id
+        for trial in runner.log.trials()
+        if trial.data_kind is runner.market.data_kind
+        and trial.status == "ok"
+        and trial.first_day <= first
+        and trial.last_day >= last
+        and _costs(json.loads(trial.environment)["system"])
+        == _costs(msgspec.to_builtins(runner.system))
+    }
+    return [
+        sharpe(_excess(runner, [x for x in runner.log.returns(number) if first <= x[0] <= last]))
+        for number in newest.values()
+    ]
+
+
+def _costs(system: Mapping[str, Any]) -> list[float]:
+    names = ("commission_rate", "commission_min_eur", "exchange_fee_eur", "slippage_rate")
+    return [system[name] for name in names]
 
 
 def _variant_report(

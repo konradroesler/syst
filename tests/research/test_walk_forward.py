@@ -1,8 +1,10 @@
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 
+import msgspec
 import pytest
 
 from trading.config.settings import (
@@ -15,7 +17,15 @@ from trading.config.settings import (
 from trading.data.series import ETF_2X, SP500
 from trading.research.code_version import CodeVersion
 from trading.research.market import INDEX_1X, Market, invented_market
-from trading.research.report import Performance, Status, beats_holding, format_report, research
+from trading.research.metrics import excess_returns, sharpe
+from trading.research.report import (
+    Performance,
+    Status,
+    beats_holding,
+    format_report,
+    logged_sharpes,
+    research,
+)
 from trading.research.run import Run
 from trading.research.trials import DataKind, TrialLog
 from trading.research.walk_forward import (
@@ -169,3 +179,45 @@ def test_beating_one_benchmark_or_one_measure_is_not_enough() -> None:
         Performance(0.1, sharpe=0.5, max_drawdown=0.2),
     ):
         assert beats_holding(own, {"a": worse, "b": better}).status is Status.FAIL
+
+
+def test_spread_of_sharpes_covers_every_logged_combination_once(runner: Runner) -> None:
+    def sharpes_of(variant: Variant[ExampleStrategySettings]) -> list[float]:
+        return [
+            sharpe(
+                excess_returns(
+                    [x for year in YEARS.test for x in runner.run(variant, s)[year].returns],
+                    runner.market.overnight_percent,
+                )
+            )
+            for s in variant.combinations()
+        ]
+
+    first = sharpes_of(VARIANT)
+    assert sorted(logged_sharpes(runner)) == pytest.approx(sorted(first))
+
+    # An earlier batch counts too, also when it is read by a new process.
+    other = replace(VARIANT, name="other", instrument=INDEX_1X)
+    both = sorted(first + sharpes_of(other))
+    fresh = replace(runner, _done={})
+    assert sorted(logged_sharpes(fresh)) == pytest.approx(both)
+
+    # Doubled costs, a repeated run, a failed run and other years do not.
+    doubled = msgspec.structs.replace(runner.system, commission_min_eur=2.5)
+    fresh.run(VARIANT, SETTINGS, doubled)
+    fresh.run(VARIANT, SETTINGS)
+    replace(runner, _done={}, years=Years(2013, 2013, 2014)).run(VARIANT, SETTINGS)
+
+    def broken(settings: ExampleStrategySettings) -> Strategy:
+        raise RuntimeError("a bug")
+
+    with pytest.raises(RuntimeError):
+        fresh.run(replace(VARIANT, name="broken", make=broken), SETTINGS)
+    assert sorted(logged_sharpes(fresh)) == pytest.approx(both)
+    assert runner.log.count_combinations(DataKind.SYNTHETIC) == len(both) + 1  # the failed one
+
+
+def test_settings_added_later_do_not_hide_older_trials(runner: Runner) -> None:
+    runner.run(VARIANT, SETTINGS)
+    changed = msgspec.structs.replace(runner.system, max_unchanged_closes=7)  # not a cost
+    assert len(logged_sharpes(replace(runner, _done={}, system=changed))) == 1

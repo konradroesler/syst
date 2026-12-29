@@ -153,7 +153,7 @@ The 1x variants trade the S&P 500 total return in EUR minus a yearly fee of 0.07
 - Every run is logged automatically with its settings, code version and data snapshot. Runs cannot be deleted from the log.
 - Settings are chosen by walk-forward testing. Each test year from 2007 to 2023 uses the settings with the best Sharpe ratio on all earlier years since 1999.
 - The grid is fixed before the first run: `rsi_entry` 5, 10, 15; `exit_average` 3, 5, 8; `trend_average` 150, 200, 250 where used. That is 72 combinations over the four variants.
-- The Deflated Sharpe counts every distinct combination of variant and settings that was run on real prices, whether or not the run succeeded. Repeating a combination does not count again.
+- The Deflated Sharpe counts every distinct combination of variant and settings that was run on real prices, whether or not the run succeeded. Repeating a combination does not count again. The spread of the Sharpe ratios in its formula is measured over the same logged combinations, from all batches, in the test years 2007–2023 and at normal costs. A combination that never ran successfully has no Sharpe ratio and enters only the count. The first 72 combinations were logged before the drawdown and daily-loss limits existed; they are used as they are.
 - Backtests on real prices need committed code, so that every logged result can be reproduced.
 - The years 2024–2026 stay locked until one variant is chosen, and are opened once. Only a variant that has passed criteria 1 to 4 may open them. It keeps the settings with the best Sharpe ratio on 1999–2023 for all three years, so that no other combination sees them. This is an imperfect test, because the rule was public before then.
 

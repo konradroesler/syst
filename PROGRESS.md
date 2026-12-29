@@ -55,6 +55,7 @@ Acceptance: `just paper-report` shows two months without an unexplained mismatch
 
 Newest first: date, decision, reason.
 
+- 2026-12-29: The Deflated Sharpe measures the spread of Sharpe ratios over all logged combinations, like their number. Before, the spread came only from the current batch, so small batches of similar settings could have lowered their own bar. Decided before the second batch ran
 - 2026-12-29: The five choices made while building milestone 4 are in the spec: cap on deposits only, `/stop` cancels waiting orders, late exits go out at once, unknown orders freeze, exits use the last good data
 - 2026-12-29: The daily run uses a small broker interface instead of NautilusTrader's live node. Its sandbox client always reports no orders, fills and positions and forgets everything on restart, so unknown orders and reconciliation could not be tested. Its live engine can also create orders to align positions, which the spec forbids. IBKR goes behind the same interface in milestone 5
 - 2026-12-29: Drawdown exits cannot be rejected; backtests stay out for the rest of the test year; deposits are recorded by command; own Telegram client on the standard library; an unreachable Telegram counts as no answer
@@ -83,6 +84,7 @@ Newest first: date, decision, reason.
 
 Newest first, one or two lines per session: what changed, what is untested.
 
+- 2026-12-29: Real runs export every logged trial to text files in the private repository. Strategy research continues there, next to milestone 5.
 - 2026-12-29: Milestone 4 accepted by Konrad. Milestone 5 drafted.
 - 2026-12-29: Milestone 4 built. The daily run gives the same trades as the backtest on 110 invented days. Untested: the real Telegram, a real broker, and real downloads inside the daily run. There is no command yet that starts a daily run; it comes with IBKR in milestone 5. The backtest now applies the drawdown and daily-loss limits, so a repeated research run gives other numbers than the logged one.
 - 2026-12-29: Milestone 3 accepted by Konrad. Milestone 4 drafted.
