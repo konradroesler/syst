@@ -6,7 +6,7 @@ SPEC.md and are not settings, so that they cannot be tuned until the test passes
 
 import argparse
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -65,6 +65,15 @@ class SimulationReport:
     @property
     def passed(self) -> bool:
         return abs(self.test.gap) <= MAX_YEARLY_GAP
+
+
+def load_inputs(series: Callable[[str], Sequence[Observation]]) -> Inputs:
+    """Build the inputs from the stored series, given a function that returns one by name."""
+    return Inputs(
+        index_eur=to_eur(series(SP500_TOTAL_RETURN), series(EURUSD)),
+        overnight_percent=euro_overnight(series(EONIA), series(ESTR)),
+        real=series(ETF_2X),
+    )
 
 
 def fit_spread(inputs: Inputs, etf: LeveragedEtf, start: date, end: date) -> float:
@@ -137,14 +146,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         load(args.config / "data_review.toml", Review),
         load(args.config / "system.toml", SystemSettings),
     )
-    report = evaluate(
-        Inputs(
-            index_eur=to_eur(data.series(SP500_TOTAL_RETURN), data.series(EURUSD)),
-            overnight_percent=euro_overnight(data.series(EONIA), data.series(ESTR)),
-            real=data.series(ETF_2X),
-        ),
-        AMUNDI_USA_2X,
-    )
+    report = evaluate(load_inputs(data.series), AMUNDI_USA_2X)
     print(format_report(report, data.snapshot_id))
     if not report.passed:
         sys.exit(1)

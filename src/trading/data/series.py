@@ -39,6 +39,7 @@ class SeriesSpec:
 
 SP500 = "sp500"
 SP500_TOTAL_RETURN = "sp500_total_return"
+SPY = "spy"
 ETF_2X = "etf_2x"
 EURUSD = "eurusd"
 EONIA = "eonia"
@@ -50,6 +51,8 @@ SERIES: dict[str, SeriesSpec] = {
     for spec in (
         SeriesSpec(SP500, Source.YAHOO, "^GSPC", date(1998, 1, 2), "XNYS"),
         SeriesSpec(SP500_TOTAL_RETURN, Source.YAHOO, "^SP500TR", date(1998, 1, 2), "XNYS"),
+        # Only for its opening prices: those of the index are wrong until about 2007.
+        SeriesSpec(SPY, Source.YAHOO, "SPY", date(1998, 1, 2), "XNYS"),
         # First Xetra price on Yahoo. The fund itself launched in Paris in June 2009.
         SeriesSpec(ETF_2X, Source.YAHOO, "18MF.DE", date(2010, 3, 4), "XETR"),
         # The ECB publishes a rate on every Xetra trading day.

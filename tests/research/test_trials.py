@@ -10,9 +10,8 @@ from pathlib import Path
 import msgspec
 import pytest
 
-from trading.execution.pipeline import EquityPoint
-from trading.execution.simulated import BacktestResult, Fill
 from trading.research.code_version import CodeVersion, code_version
+from trading.research.run import Run
 from trading.research.trials import DataKind, Trial, TrialLog
 
 
@@ -32,13 +31,13 @@ TRIAL = Trial(
     last_day=date(2015, 1, 6),
     code=CodeVersion({"syst": "123"}, is_committed=True),
 )
-RESULT = BacktestResult(
+RESULT = Run(
+    returns=[(date(2015, 1, 5), 0.1), (date(2015, 1, 6), -0.5)],
     start_equity_eur=Decimal(1000),
-    equity_curve=[
-        EquityPoint(datetime(2015, 1, 5, 16, 30, tzinfo=UTC), Decimal(1100)),
-        EquityPoint(datetime(2015, 1, 6, 16, 30, tzinfo=UTC), Decimal(550)),
-    ],
-    fills=[Fill(datetime(2015, 1, 5, 8, tzinfo=UTC), 5, Decimal(10), Decimal("1.45"))],
+    end_equity_eur=Decimal(550),
+    orders=1,
+    unfilled_entries=0,
+    costs_eur=Decimal("1.45"),
 )
 
 
@@ -57,8 +56,8 @@ def with_average(days: int) -> Trial:
     return replace(TRIAL, strategy_settings=settings)
 
 
-def failing(error: BaseException) -> Callable[[], BacktestResult]:
-    def backtest() -> BacktestResult:
+def failing(error: BaseException) -> Callable[[], Run]:
+    def backtest() -> Run:
         raise error
 
     return backtest
@@ -90,7 +89,7 @@ def test_failed_and_interrupted_runs_are_logged(log: TrialLog, error: BaseExcept
 def test_trial_is_on_disk_before_the_backtest_starts(log: TrialLog) -> None:
     seen: list[str] = []
 
-    def backtest() -> BacktestResult:
+    def backtest() -> Run:
         seen.extend(trial.status for trial in log.trials())
         return RESULT
 

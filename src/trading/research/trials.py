@@ -16,8 +16,8 @@ from pathlib import Path
 
 import msgspec
 
-from trading.execution.simulated import BacktestResult
 from trading.research.code_version import CodeVersion
+from trading.research.run import Run
 
 _TABLES = {
     "trials": """
@@ -95,18 +95,17 @@ class TrialLog:
                         " end"
                     )
 
-    def run(self, trial: Trial, backtest: Callable[[], BacktestResult]) -> BacktestResult:
+    def run(self, trial: Trial, backtest: Callable[[], Run]) -> Run:
         """Log the trial, run it and log what came out. Errors are logged and passed on."""
         if trial.data_kind is DataKind.REAL and not trial.code.is_committed:
             raise ValueError("commit all changes first: a result must be reproducible")
         trial_id = self._start(trial)
         try:
             result = backtest()
-            returns = daily_returns(result)
         except BaseException as error:  # an interrupted run counts too
             self._finish(trial_id, error=f"{type(error).__name__}: {error}")
             raise
-        self._finish(trial_id, result=result, returns=returns)
+        self._finish(trial_id, result=result)
         return result
 
     def trials(self) -> list[LoggedTrial]:
@@ -129,13 +128,13 @@ class TrialLog:
             ).fetchall()
         return [(date.fromisoformat(day), value) for day, value in rows]
 
-    def count_combinations(self) -> int:
-        """Distinct strategies and settings run on real prices, for the Deflated Sharpe."""
+    def count_combinations(self, kind: DataKind = DataKind.REAL) -> int:
+        """Distinct strategies and settings, for the Deflated Sharpe. Failed runs count too."""
         return len(
             {
                 (trial.strategy, trial.strategy_settings)
                 for trial in self.trials()
-                if trial.data_kind is DataKind.REAL
+                if trial.data_kind is kind
             }
         )
 
@@ -167,16 +166,15 @@ class TrialLog:
         trial_id: int,
         *,
         error: str | None = None,
-        result: BacktestResult | None = None,
-        returns: Sequence[tuple[date, float]] = (),
+        result: Run | None = None,
     ) -> None:
         summary: list[object] = [None] * 4
         if result is not None:
             summary = [
                 str(result.start_equity_eur),
-                str(result.equity_curve[-1].equity_eur),
-                len(result.fills),
-                str(sum(fill.cost_eur for fill in result.fills)),
+                str(result.end_equity_eur),
+                result.orders,
+                str(result.costs_eur),
             ]
         with self._transaction() as connection:
             connection.execute(
@@ -185,7 +183,10 @@ class TrialLog:
             )
             connection.executemany(
                 "insert into daily_returns values (?, ?, ?)",
-                [(trial_id, day.isoformat(), value) for day, value in returns],
+                [
+                    (trial_id, day.isoformat(), value)
+                    for day, value in (result.returns if result else ())
+                ],
             )
 
     def _now(self) -> str:
@@ -197,18 +198,6 @@ class TrialLog:
             connection.execute("pragma foreign_keys = on")
             with connection:  # commits, or rolls back on an error
                 yield connection
-
-
-def daily_returns(result: BacktestResult) -> list[tuple[date, float]]:
-    """Return of each day, the first one against the starting equity."""
-    if not result.equity_curve:
-        raise ValueError("the backtest has no days")
-    returns = []
-    before = result.start_equity_eur
-    for point in result.equity_curve:
-        returns.append((point.time.date(), float(point.equity_eur / before - 1)))
-        before = point.equity_eur
-    return returns
 
 
 def _to_json(value: object) -> str:

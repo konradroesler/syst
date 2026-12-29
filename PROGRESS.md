@@ -20,12 +20,12 @@ Milestone 3. In order; each is one reviewable change with its tests. Tasks 1 to 
 
 - [x] 1. Trial log in SQLite: every backtest is recorded with settings, code version, data snapshot, daily returns and result, or the error if it failed. No way to delete a trial; uncommitted code is refused on real data
 - [x] 2. Signals from one series, trades in another: the strategy sees the S&P 500 and the pipeline trades the ETF. Look-ahead test across the New York and Xetra calendars
-- [ ] 3. Price history for the traded ETF: simulated and real prices joined in March 2010, with believable opening prices before that (SPY's overnight move)
+- [x] 3. Price history for the traded ETF: simulated and real prices joined in March 2010, with believable opening prices before that (SPY's overnight move)
 - [x] 4. Volatility scaling in the sizing stage: `vol_target`, `vol_window`
 - [ ] 5. RSI(2) with the optional trend filter, checked against hand-calculated values
-- [ ] 6. Metrics: Sharpe above the euro overnight rate, maximum drawdown, Deflated Sharpe; checked against published examples
-- [ ] 7. Benchmarks: holding the same ETF and the unleveraged index, with the same costs and account size
-- [ ] 8. Walk-forward runner: settings are chosen on past years only and applied to the next year
+- [x] 6. Metrics: Sharpe above the euro overnight rate, maximum drawdown, Deflated Sharpe; checked against published examples
+- [x] 7. Benchmarks: holding the same ETF and the unleveraged index, with the same costs and account size
+- [x] 8. Walk-forward runner: settings are chosen on past years only and applied to the next year
 - [ ] 9. The five pass criteria, and `just research`: one report with pass or fail for each criterion and variant. Criterion 5 shows LOCKED and counts as not passed
 - [ ] 10. Run A to D once, by the rules already fixed in the spec
 - [ ] 11. Opening the locked years: allowed for one chosen variant, once, and recorded in the trial log. Built and tested with invented data, not used

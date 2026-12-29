@@ -11,6 +11,7 @@ from trading.config.settings import AccountSettings, ExampleStrategySettings, Sy
 from trading.data.synthetic import random_walk
 from trading.execution.simulated import BacktestResult, run_backtest
 from trading.research.code_version import code_version
+from trading.research.run import Run, run_from_backtest
 from trading.research.trials import DataKind, Trial, TrialLog
 from trading.strategy.example import ExampleStrategy
 
@@ -67,17 +68,22 @@ def main(argv: Sequence[str] | None = None) -> None:
         last_day=prices[-1].day,
         code=code_version({"syst": Path(__file__).parents[3]}),
     )
-    result = TrialLog(args.trials, clock=LiveClock().utc_now).run(
-        trial,
-        lambda: run_backtest(
-            strategy=ExampleStrategy(settings),
-            prices=prices,
-            account=account,
-            system=system,
-            sizing=settings.sizing_rules(),
-        ),
-    )
-    print(format_report(args.strategy, result))
+    results: list[BacktestResult] = []
+
+    def backtest() -> Run:
+        results.append(
+            run_backtest(
+                strategy=ExampleStrategy(settings),
+                prices=prices,
+                account=account,
+                system=system,
+                sizing=settings.sizing_rules(),
+            )
+        )
+        return run_from_backtest(results[0])
+
+    TrialLog(args.trials, clock=LiveClock().utc_now).run(trial, backtest)
+    print(format_report(args.strategy, results[0]))
 
 
 if __name__ == "__main__":
