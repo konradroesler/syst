@@ -95,6 +95,7 @@ Version 1 uses free daily data only. IBKR price history is not part of the free 
 | Data | Source | Used for |
 | --- | --- | --- |
 | S&P 500 price and total-return index | yfinance | Signals, long history |
+| SPY opening and closing prices | yfinance | Overnight moves before ETF data exists |
 | ETF prices on Xetra | yfinance | Backtest fills, valuation |
 | EUR/USD reference rate | European Central Bank | Converting index history to EUR |
 | Euro overnight rate (EONIA, then €STR) | European Central Bank | Financing cost of simulated leverage |
@@ -136,17 +137,22 @@ The first strategy is RSI(2), a published rule that buys an index after a sharp 
 
 The 2x variants trade [Amundi MSCI USA Daily (2x)](https://www.justetf.com/en/etf-profile.html?isin=FR0010755611), Xetra ticker 18MF, with a 0.50% annual fee. Its index is MSCI USA, not the S&P 500, so the backtest measures that mismatch.
 
+The 1x variants trade the S&P 500 total return in EUR minus a yearly fee of 0.07%, an assumed ETF cost.
+
 **Costs in every backtest**
 
 - **Commission:** 0.05% per order, [at least €1.25](https://www.interactivebrokers.ie/en/pricing/commissions-stocks-europe.php?re=europe), plus €0.20 assumed for exchange fees.
 - **Slippage:** 0.1% per side.
-- **Account size:** €1,000 and whole shares, so small-account effects show up.
-- **Fills:** at the next Xetra open. Before ETF data exists, at the next US open.
+- **Account size:** €1,000 and whole shares, so small-account effects show up. Each test year starts again at €1,000 and the daily returns are chained, so the weight of the minimum commission does not depend on earlier gains or losses.
+- **Fills:** at the next Xetra open. Before ETF data exists, at the next US open, with the overnight move taken from SPY. Yahoo's S&P 500 opening prices cannot be used: until about 2007 they equal the previous close, which is the price that triggered the signal.
 
 **Protection against overfitting**
 
 - Every run is logged automatically with its settings, code version and data snapshot. Runs cannot be deleted from the log.
-- Settings are chosen by walk-forward testing.
+- Settings are chosen by walk-forward testing. Each test year from 2007 to 2023 uses the settings with the best Sharpe ratio on all earlier years since 1999.
+- The grid is fixed before the first run: `rsi_entry` 5, 10, 15; `exit_average` 3, 5, 8; `trend_average` 150, 200, 250 where used. That is 72 combinations over the four variants.
+- The Deflated Sharpe counts every distinct combination of variant and settings that was run on real prices, whether or not the run succeeded. Repeating a combination does not count again.
+- Backtests on real prices need committed code, so that every logged result can be reproduced.
 - The years 2024–2026 stay locked until one variant is chosen, and are opened once. This is an imperfect test, because the rule was public before then.
 
 **A strategy passes only if, after costs, it**

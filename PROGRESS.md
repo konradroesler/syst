@@ -1,7 +1,7 @@
 # Progress
 
-**Current milestone:** 3, Research (planned)
-**Next step:** Konrad answers the milestone 3 questions below, then task 1
+**Current milestone:** 3, Research
+**Next step:** milestone 3, task 1: trial log
 
 ## Milestones
 
@@ -16,18 +16,18 @@ A milestone is ticked only after Konrad has run its acceptance test.
 
 ## Current tasks
 
-Milestone 3, draft. In order; each is one reviewable change with its tests. Tasks 1 to 9 use invented prices only: no variant runs on real prices before the rules in task 10 are fixed.
+Milestone 3. In order; each is one reviewable change with its tests. Tasks 1 to 9 use invented prices only: no variant runs on real prices before task 10.
 
 - [ ] 1. Trial log in SQLite: every backtest is recorded with settings, code version, data snapshot, daily returns and result, or the error if it failed. No way to delete a trial; uncommitted code is refused on real data
 - [ ] 2. Signals from one series, trades in another: the strategy sees the S&P 500 and the pipeline trades the ETF. Look-ahead test across the New York and Xetra calendars
-- [ ] 3. Price history for the traded ETF: simulated and real prices joined in March 2010, with believable opening prices before that (question 2)
+- [ ] 3. Price history for the traded ETF: simulated and real prices joined in March 2010, with believable opening prices before that (SPY's overnight move)
 - [ ] 4. Volatility scaling in the sizing stage: `vol_target`, `vol_window`
 - [ ] 5. RSI(2) with the optional trend filter, checked against hand-calculated values
 - [ ] 6. Metrics: Sharpe above the euro overnight rate, maximum drawdown, Deflated Sharpe; checked against published examples
 - [ ] 7. Benchmarks: holding the same ETF and the unleveraged index, with the same costs and account size
 - [ ] 8. Walk-forward runner: settings are chosen on past years only and applied to the next year
 - [ ] 9. The five pass criteria, and `just research`: one report with pass or fail for each criterion and variant. Criterion 5 shows LOCKED and counts as not passed
-- [ ] 10. Fix the rules in the spec and commit them: settings grid, first test year, selection rule. Then run A to D once
+- [ ] 10. Run A to D once, by the rules already fixed in the spec
 - [ ] 11. Opening the locked years: allowed for one chosen variant, once, and recorded in the trial log. Built and tested with invented data, not used
 - [ ] 12. Docs: how to add a strategy, how to read the report
 
@@ -37,17 +37,15 @@ Not covered: the drawdown and daily-loss limits arrive in milestone 4 and can ch
 
 ## Open questions
 
-1. Where do RSI(2), its settings and the results live? `CLAUDE.md` keeps real strategies out of this repository, but the spec describes this one publicly.
-2. S&P 500 opening prices on Yahoo equal the previous close until about 2007, so "fill at the next US open" would trade at the signal price. Take the overnight move from SPY, whose opens are believable since 1998?
-3. What do the 1x variants A and B trade? The spec names no 1x ETF.
-4. How is "real account size" applied over 20 years?
-5. Settings grid and walk-forward periods?
-6. Which runs count as trials for the Deflated Sharpe?
+- None
 
 ## Decisions
 
 Newest first: date, decision, reason.
 
+- 2026-12-29: RSI(2), its settings and results live in a private repository, `syst-private`; the framework stays here
+- 2026-12-29: Before 2010, opening prices use SPY's overnight move, because Yahoo's S&P 500 opens equal the previous close until about 2007
+- 2026-12-29: Walk-forward grid and years, 1x cost, yearly restart at EUR 1,000 and trial counting fixed in the spec before any run
 - 2026-12-29: Simulated ETF leverages the EUR return, borrows at the euro overnight rate and counts calendar days, because the fund's benchmark does. FRED is no longer needed
 - 2026-12-29: The spread fit starts in March 2010, the first Xetra price on Yahoo
 - 2026-12-29: Entries in `config/data_review.toml` accepted; the three data settings are in the spec
