@@ -85,7 +85,7 @@ Everything happens in one morning window, so the laptop only has to be on from a
 **Late or missed runs**
 
 - The run starts as soon as the laptop is on. After 09:05, entries for that day are skipped.
-- Exits can still go out until 17:00.
+- Exits can still go out until 17:00. In a run that starts after 09:05 they go out at once, so there is no time to reject them.
 - A missed trading day is logged and counted. The count feeds the go-live decision.
 
 ## Data
@@ -100,7 +100,7 @@ Version 1 uses free daily data only. IBKR price history is not part of the free 
 | EUR/USD reference rate | European Central Bank | Converting index history to EUR |
 | Euro overnight rate (EONIA, then €STR) | European Central Bank | Financing cost of simulated leverage |
 
-**Checks on every download:** missing days against the exchange calendar, zero or negative prices, daily moves above 15%, stale values, and changes to already stored history. A failed check blocks new entries and sends an alert.
+**Checks on every download:** missing days against the exchange calendar, zero or negative prices, daily moves above 15%, stale values, and changes to already stored history. A failed check blocks new entries and sends an alert. Exits are still decided, on the last good data.
 
 **Raw downloads are never overwritten.** Each backtest records the data snapshot it used, so results can be reproduced.
 
@@ -189,6 +189,10 @@ The 20% drawdown limit triggers an exit, but it cannot guarantee a maximum loss 
 
 **A drawdown exit cannot be rejected.** You are told about it like about any exit, but it goes out at 09:05 whatever you answer. Only `/stop` halts it. In a backtest nobody can reset the block, so it lasts until the end of the test year.
 
+**An order the broker has no record of** freezes the system. After you have looked at the broker, `/resume` closes that order as never arrived.
+
+**`/stop` also cancels orders that already wait at the broker.** Any other freeze changes nothing there: unfilled limit orders expire by themselves at 09:30 (late exits after the same 25 minutes), market orders at 17:00.
+
 **Deposits and withdrawals** are excluded from drawdown, so adding money cannot hide a loss. You record each one with a command. An unrecorded one is a difference between ledger and broker and freezes the system.
 
 **Telegram** accepts commands only from your account. Each approval button works once and only for the exact order shown. If Telegram cannot be reached, that counts as no answer: entries expire and exits go out at 09:05. The failure is logged, and you are alerted once Telegram is back.
@@ -234,7 +238,7 @@ Settings live in three TOML files: `system.toml`, `account.toml` and one file pe
 - **Documentation:** each setting has a comment in the file with its unit, range and reason.
 - **Validation:** an unknown name or a value outside its range stops the program at startup.
 - **Switching to live** needs both `mode = "live"` and a typed confirmation, so one edit cannot start real trading.
-- **`capital_cap_eur` matters on paper too:** the system must behave as if it had €1,000, whatever balance the simulator shows.
+- **`capital_cap_eur` matters on paper too:** the system must behave as if it had €1,000, whatever balance the simulator shows. The cap limits the money put in, not profits: gains stay invested, as in the backtest.
 - **`min_order_eur` applies to entries only.** In very volatile markets the sized position can fall below it, and the trade is then skipped.
 
 ## Engineering

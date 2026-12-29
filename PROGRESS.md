@@ -1,7 +1,7 @@
 # Progress
 
-**Current milestone:** 4, Risk, approval, ledger (built, waiting for acceptance)
-**Next step:** Konrad runs the milestone 4 acceptance test: `just check-risk`
+**Current milestone:** 5, Paper (planned)
+**Next step:** Konrad answers the milestone 5 questions below and opens the IBKR account; then task 1
 
 ## Milestones
 
@@ -10,46 +10,52 @@ A milestone is ticked only after Konrad has run its acceptance test.
 - [x] **1 Foundation:** one command runs all tests and the example backtest on the NixOS laptop
 - [x] **2 Data:** corrupted test data is rejected; the simulated ETF stays within 1 percentage point a year of the real one
 - [x] **3 Research:** one command produces a report with pass or fail for each criterion
-- [ ] **4 Risk, approval, ledger:** every row of the spec's risk table has been triggered in a test
+- [x] **4 Risk, approval, ledger:** every row of the spec's risk table has been triggered in a test
 - [ ] **5 Paper:** two months without an unexplained mismatch, at least 10 completed round trips
 - [ ] **6 Live:** a strategy has passed and Konrad has confirmed
 
 ## Current tasks
 
-Milestone 4. In order; each is one reviewable change. Everything in `risk/`, `approval/` and `execution/` starts with a failing test. No real broker and no real money: orders go to a simulated broker.
+Milestone 5, draft. In order; each is one reviewable change. Changes to `risk/`, `approval/` and `execution/` start with a failing test. Paper account only; Claude never logs in anywhere and never sees a credential.
 
-- [x] 1. Decide how the daily run executes orders: try NautilusTrader's live node with its simulated execution, including restart, reconciliation and order queries. Use it if it covers the risk table, otherwise put a small broker interface around it. Write down the decision
-- [x] 2. One shared function for a day's decision (strategy, sizing, risk), used by the backtest and the daily run. Test: replaying a day gives the same orders
-- [x] 3. Ledger in SQLite: append-only events for decisions, proposals, answers, orders, fills, deposits, freezes; positions and cash are derived from them
-- [x] 4. Simulated broker that can fail on request: lost connection, unknown order status, duplicate message, partial fill, wrong position
-- [x] 5. Orders that cannot be sent twice: the intention is written to the ledger first, with a fixed order ID; after a restart or disconnect the broker is asked before anything else
-- [x] 6. Reconciliation of ledger and broker, before and after trading. A difference freezes the system
-- [x] 7. Freeze: survives restarts, stops all orders including automatic exits, and is lifted only by Konrad after reconciliation succeeds
-- [x] 8. Drawdown and daily-loss limits, with deposits and withdrawals excluded; the same code in the backtest
-- [x] 9. Approval rules without Telegram: expiry of entries, reminders and automatic exits, each approval valid once and only for the exact order; the risk check runs again before sending
-- [x] 10. Telegram: proposals with buttons, `/stop`, `/resume`, alerts and the daily summary; accepts one account only. Tests use a fake server
-- [x] 11. The daily run from 08:00 to 09:45 with an injected clock: late start, missed days, failed data check, software error. The time and approval settings of the spec
-- [x] 12. Trade export in EUR
-- [x] 13. One test for every row of the risk table, listed by name; a runbook entry for each alert
+Konrad, can start now because it takes time:
 
-Acceptance: `just check-risk` lists every row of the risk table with the test that triggered it.
+- [ ] A. Open and fund the IBKR account, then get the paper account
+- [ ] B. Check that the account may buy the 2x ETF (18MF). If not, choose another one before task 4
+- [ ] C. Create the Telegram bot with @BotFather and keep the token private
 
-Not covered: IBKR, the systemd timer, backups and the weekly dummy strategy come in milestone 5.
+Claude:
+
+- [ ] 1. `mode` setting. Only `paper` starts a daily run; `live` is refused until milestone 6. Paper refuses to connect to anything but a paper account
+- [ ] 2. IB Gateway in a container, reachable from this laptop only, with a check whether it logs in and stays logged in without Konrad
+- [ ] 3. Connection test that only reads: positions, cash, open orders, contract details. Konrad runs it against the paper account
+- [ ] 4. IBKR behind the broker interface: order IDs that survive restarts, expiry at the broker, fills with their commission. Tested against a fake gateway, including every fault of the simulated broker
+- [ ] 5. One paper order by hand: a command that sends one share and cancels or sells it, started by Konrad. Shows how paper fills, cash and commissions really arrive
+- [ ] 6. Several strategies in one daily run and one ledger, each with its own instrument. The risk check sees all of them together
+- [ ] 7. Weekly dummy strategy: buys one share, sells it later in the week. Impossible to run in live mode
+- [ ] 8. `just paper`: the daily run with real data, IBKR and Telegram. A lock prevents two runs at once
+- [ ] 9. Secrets with sops-nix and a systemd timer that catches up after the laptop was off. Built by Claude, switched on by Konrad
+- [ ] 10. Encrypted daily backup of the ledger and the trial log, and a restore that has been tried
+- [ ] 11. `just compare-day`: a paper day replayed in the backtester gives the same orders
+- [ ] 12. `just paper-report`: days run and missed, mismatches, completed round trips, fills against the opening price
+- [ ] 13. Setup guide from an empty machine to a running paper system
+- [ ] 14. Two months of paper trading
+
+Acceptance: `just paper-report` shows two months without an unexplained mismatch and at least 10 completed round trips.
 
 ## Open questions
 
-Chosen while building milestone 4, not stated in the spec. Add them to it?
-
-1. `capital_cap_eur` limits deposits, not profits: a EUR 1,000,000 paper account trades like one with EUR 1,000, and gains stay invested as in the backtest.
-2. `/stop` also cancels orders that already wait at the broker. Any other freeze leaves them; they expire there at 09:30, or at 17:00 for market orders.
-3. An exit in a late run (after 09:05) goes out at once, without time to reject it.
-4. An order the broker has no record of freezes the system. `/resume` then closes it as never arrived.
-5. After a failed data check, exits are still decided, on the last good data.
+1. Which strategy runs on paper?
+2. How does the dummy strategy get past `min_order_eur`, which blocks a one-share entry?
+3. May the IBKR part of NautilusTrader be added as a dependency (its `ib` extra, which brings IBKR's API client)?
+4. Where does the backup go?
+5. Do dummy trades need approval in Telegram?
 
 ## Decisions
 
 Newest first: date, decision, reason.
 
+- 2026-12-29: The five choices made while building milestone 4 are in the spec: cap on deposits only, `/stop` cancels waiting orders, late exits go out at once, unknown orders freeze, exits use the last good data
 - 2026-12-29: The daily run uses a small broker interface instead of NautilusTrader's live node. Its sandbox client always reports no orders, fills and positions and forgets everything on restart, so unknown orders and reconciliation could not be tested. Its live engine can also create orders to align positions, which the spec forbids. IBKR goes behind the same interface in milestone 5
 - 2026-12-29: Drawdown exits cannot be rejected; backtests stay out for the rest of the test year; deposits are recorded by command; own Telegram client on the standard library; an unreachable Telegram counts as no answer
 - 2026-12-29: Only a variant that passed criteria 1 to 4 may open the locked years, with its settings from 1999-2023
@@ -77,6 +83,7 @@ Newest first: date, decision, reason.
 
 Newest first, one or two lines per session: what changed, what is untested.
 
+- 2026-12-29: Milestone 4 accepted by Konrad. Milestone 5 drafted.
 - 2026-12-29: Milestone 4 built. The daily run gives the same trades as the backtest on 110 invented days. Untested: the real Telegram, a real broker, and real downloads inside the daily run. There is no command yet that starts a daily run; it comes with IBKR in milestone 5. The backtest now applies the drawdown and daily-loss limits, so a repeated research run gives other numbers than the logged one.
 - 2026-12-29: Milestone 3 accepted by Konrad. Milestone 4 drafted.
 - 2026-12-29: Milestone 2 accepted by Konrad. Milestone 3 planned, research rules fixed in the spec, trial log built (`just trials`). Tasks 2 to 9 done: engine, price history, metrics, walk-forward, criteria; RSI(2) and `just research` are in `syst-private`. The real run (task 10) is done; its report is in `syst-private`. Opening the locked years is built and tested with invented data, never used. Untested: `just download --include-locked`.
