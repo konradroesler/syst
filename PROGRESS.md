@@ -1,7 +1,7 @@
 # Progress
 
 **Current milestone:** 3, Research
-**Next step:** milestone 3, task 1: trial log
+**Next step:** milestone 3, task 2: signals from one series, trades in another
 
 ## Milestones
 
@@ -18,7 +18,7 @@ A milestone is ticked only after Konrad has run its acceptance test.
 
 Milestone 3. In order; each is one reviewable change with its tests. Tasks 1 to 9 use invented prices only: no variant runs on real prices before task 10.
 
-- [ ] 1. Trial log in SQLite: every backtest is recorded with settings, code version, data snapshot, daily returns and result, or the error if it failed. No way to delete a trial; uncommitted code is refused on real data
+- [x] 1. Trial log in SQLite: every backtest is recorded with settings, code version, data snapshot, daily returns and result, or the error if it failed. No way to delete a trial; uncommitted code is refused on real data
 - [ ] 2. Signals from one series, trades in another: the strategy sees the S&P 500 and the pipeline trades the ETF. Look-ahead test across the New York and Xetra calendars
 - [ ] 3. Price history for the traded ETF: simulated and real prices joined in March 2010, with believable opening prices before that (SPY's overnight move)
 - [ ] 4. Volatility scaling in the sizing stage: `vol_target`, `vol_window`
@@ -66,7 +66,7 @@ Newest first: date, decision, reason.
 
 Newest first, one or two lines per session: what changed, what is untested.
 
-- 2026-12-29: Milestone 2 accepted by Konrad. Milestone 3 drafted.
+- 2026-12-29: Milestone 2 accepted by Konrad. Milestone 3 planned, research rules fixed in the spec, trial log built (`just trials`). Untested: a trial on real prices.
 - 2026-12-29: Formula corrected and committed before the repeat test. `just check-simulation` passes: gap +0.02 points a year on 2017-2023, spread 0.92%. Single years are off by up to 4 points in the test period.
 - 2026-12-28: Data storage, checks, downloaders, research lock and simulation test built. `just check-simulation` fails, see open questions. Stored prices run through the engine in a test, but there is no command for it until the trial log exists (milestone 3). Untested: `--include-locked`.
 - 2026-12-28: Milestone 2 planned, spec updated, data packages added. They also work with the `protobuf` version the IBKR extra needs. Untested: any real download.

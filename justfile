@@ -21,6 +21,10 @@ test *args:
 backtest strategy:
     @uv run python -m trading.research.backtest {{ strategy }}
 
+# List every logged backtest
+trials *args:
+    @uv run python -m trading.research.trials {{ args }}
+
 # Download and check all series up to 2023; `--include-locked` adds the years research may not use
 download *args:
     @uv run python -m trading.data.download {{ args }}

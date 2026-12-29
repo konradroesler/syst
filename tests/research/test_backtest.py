@@ -4,17 +4,26 @@ from pathlib import Path
 import pytest
 
 from trading.research.backtest import main, max_drawdown
+from trading.research.trials import main as trials_main
 
 CONFIG = str(Path(__file__).parents[2] / "config")
 
 
-def test_example_backtest_runs_and_is_reproducible(capsys: pytest.CaptureFixture[str]) -> None:
-    main(["example", "--config", CONFIG])
+def test_example_backtest_is_reproducible_and_logged(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    trials = tmp_path / "trials.sqlite"
+    arguments = ["example", "--config", CONFIG, "--trials", str(trials)]
+    main(arguments)
     first = capsys.readouterr().out
-    main(["example", "--config", CONFIG])
+    main(arguments)
     assert capsys.readouterr().out == first
     assert "Backtest: example" in first
     assert "synthetic" in first
+    trials_main(["--trials", str(trials)])
+    listing = capsys.readouterr().out
+    assert listing.count("synthetic") == 2
+    assert "Distinct combinations on real prices: 0" in listing
 
 
 def test_unknown_strategy_is_refused() -> None:

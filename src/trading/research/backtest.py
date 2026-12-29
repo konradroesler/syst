@@ -1,13 +1,17 @@
-"""Command line: run one strategy on example data and print a short report."""
+"""Command line: run one strategy on example data, log it and print a short report."""
 
 import argparse
 from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
 
+from nautilus_trader.common.component import LiveClock
+
 from trading.config.settings import AccountSettings, ExampleStrategySettings, SystemSettings, load
 from trading.data.synthetic import random_walk
 from trading.execution.simulated import BacktestResult, run_backtest
+from trading.research.code_version import code_version
+from trading.research.trials import DataKind, Trial, TrialLog
 from trading.strategy.example import ExampleStrategy
 
 EXAMPLE_SEED = 1
@@ -45,15 +49,29 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="just backtest", description=__doc__)
     parser.add_argument("strategy", choices=["example"])
     parser.add_argument("--config", type=Path, default=Path("config"), help="settings directory")
+    parser.add_argument("--trials", type=Path, default=Path("data/trials.sqlite"))
     args = parser.parse_args(argv)
 
     config: Path = args.config
     settings = load(config / "strategies" / "example.toml", ExampleStrategySettings)
-    result = run_backtest(
-        strategy=ExampleStrategy(settings),
-        prices=random_walk(seed=EXAMPLE_SEED, days=EXAMPLE_DAYS),
-        account=load(config / "account.toml", AccountSettings),
-        system=load(config / "system.toml", SystemSettings),
+    account = load(config / "account.toml", AccountSettings)
+    system = load(config / "system.toml", SystemSettings)
+    prices = random_walk(seed=EXAMPLE_SEED, days=EXAMPLE_DAYS)
+    trial = Trial(
+        strategy=args.strategy,
+        strategy_settings=settings,
+        environment={"account": account, "system": system},
+        data_kind=DataKind.SYNTHETIC,
+        data_id=f"random_walk(seed={EXAMPLE_SEED}, days={EXAMPLE_DAYS})",
+        first_day=prices[0].day,
+        last_day=prices[-1].day,
+        code=code_version({"syst": Path(__file__).parents[3]}),
+    )
+    result = TrialLog(args.trials, clock=LiveClock().utc_now).run(
+        trial,
+        lambda: run_backtest(
+            strategy=ExampleStrategy(settings), prices=prices, account=account, system=system
+        ),
     )
     print(format_report(args.strategy, result))
 

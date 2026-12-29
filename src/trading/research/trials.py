@@ -1,0 +1,239 @@
+"""Append-only log of every backtest, in SQLite.
+
+A trial is written before its backtest starts and the outcome afterwards, so a run that crashes
+or is interrupted still counts. The database itself refuses to change or delete rows.
+"""
+
+import argparse
+import json
+import sqlite3
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import closing, contextmanager
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from enum import Enum
+from pathlib import Path
+
+import msgspec
+
+from trading.execution.simulated import BacktestResult
+from trading.research.code_version import CodeVersion
+
+_TABLES = {
+    "trials": """
+        id integer primary key,
+        started_at text not null,
+        strategy text not null,
+        strategy_settings text not null,
+        environment text not null,
+        data_kind text not null,
+        data_id text not null,
+        first_day text not null,
+        last_day text not null,
+        code_commits text not null,
+        code_is_committed integer not null
+    """,
+    "outcomes": """
+        trial_id integer primary key references trials (id),
+        finished_at text not null,
+        error text,
+        start_equity_eur text,
+        end_equity_eur text,
+        orders integer,
+        costs_eur text
+    """,
+    "daily_returns": """
+        trial_id integer not null references trials (id),
+        day text not null,
+        value real not null,
+        primary key (trial_id, day)
+    """,
+}
+
+
+class DataKind(Enum):
+    SYNTHETIC = "synthetic"
+    REAL = "real"  # downloaded prices, and prices simulated from them
+
+
+@dataclass(frozen=True)
+class Trial:
+    """Everything needed to repeat a backtest."""
+
+    strategy: str
+    strategy_settings: msgspec.Struct
+    environment: Mapping[str, msgspec.Struct]  # all other settings files that were used
+    data_kind: DataKind
+    data_id: str  # snapshot ID, or how synthetic prices were made
+    first_day: date
+    last_day: date
+    code: CodeVersion
+
+
+@dataclass(frozen=True)
+class LoggedTrial:
+    id: int
+    started_at: str
+    strategy: str
+    strategy_settings: str
+    data_kind: DataKind
+    status: str
+
+
+class TrialLog:
+    def __init__(self, path: Path, clock: Callable[[], datetime]) -> None:
+        self._path = path
+        self._clock = clock
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with self._transaction() as connection:
+            for table, columns in _TABLES.items():
+                connection.execute(f"create table if not exists {table} ({columns}) strict")
+                for action in ("update", "delete"):
+                    connection.execute(
+                        f"create trigger if not exists {table}_no_{action} before {action}"
+                        f" on {table} begin select raise(abort, 'the trial log is append-only');"
+                        " end"
+                    )
+
+    def run(self, trial: Trial, backtest: Callable[[], BacktestResult]) -> BacktestResult:
+        """Log the trial, run it and log what came out. Errors are logged and passed on."""
+        if trial.data_kind is DataKind.REAL and not trial.code.is_committed:
+            raise ValueError("commit all changes first: a result must be reproducible")
+        trial_id = self._start(trial)
+        try:
+            result = backtest()
+            returns = daily_returns(result)
+        except BaseException as error:  # an interrupted run counts too
+            self._finish(trial_id, error=f"{type(error).__name__}: {error}")
+            raise
+        self._finish(trial_id, result=result, returns=returns)
+        return result
+
+    def trials(self) -> list[LoggedTrial]:
+        with self._transaction() as connection:
+            rows = connection.execute(
+                "select id, started_at, strategy, strategy_settings, data_kind,"
+                " case when trial_id is null then 'unfinished'"
+                " when error is not null then error else 'ok' end"
+                " from trials left join outcomes on trial_id = id order by id"
+            ).fetchall()
+        return [
+            LoggedTrial(number, started, strategy, settings, DataKind(kind), status)
+            for number, started, strategy, settings, kind, status in rows
+        ]
+
+    def returns(self, trial_id: int) -> list[tuple[date, float]]:
+        with self._transaction() as connection:
+            rows = connection.execute(
+                "select day, value from daily_returns where trial_id = ? order by day", [trial_id]
+            ).fetchall()
+        return [(date.fromisoformat(day), value) for day, value in rows]
+
+    def count_combinations(self) -> int:
+        """Distinct strategies and settings run on real prices, for the Deflated Sharpe."""
+        return len(
+            {
+                (trial.strategy, trial.strategy_settings)
+                for trial in self.trials()
+                if trial.data_kind is DataKind.REAL
+            }
+        )
+
+    def _start(self, trial: Trial) -> int:
+        with self._transaction() as connection:
+            cursor = connection.execute(
+                "insert into trials (started_at, strategy, strategy_settings, environment,"
+                " data_kind, data_id, first_day, last_day, code_commits, code_is_committed)"
+                " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    self._now(),
+                    trial.strategy,
+                    _to_json(trial.strategy_settings),
+                    _to_json(dict(trial.environment)),
+                    trial.data_kind.value,
+                    trial.data_id,
+                    trial.first_day.isoformat(),
+                    trial.last_day.isoformat(),
+                    json.dumps(dict(trial.code.commits), sort_keys=True),
+                    int(trial.code.is_committed),
+                ],
+            )
+        if cursor.lastrowid is None:
+            raise RuntimeError("the trial was not written")
+        return cursor.lastrowid
+
+    def _finish(
+        self,
+        trial_id: int,
+        *,
+        error: str | None = None,
+        result: BacktestResult | None = None,
+        returns: Sequence[tuple[date, float]] = (),
+    ) -> None:
+        summary: list[object] = [None] * 4
+        if result is not None:
+            summary = [
+                str(result.start_equity_eur),
+                str(result.equity_curve[-1].equity_eur),
+                len(result.fills),
+                str(sum(fill.cost_eur for fill in result.fills)),
+            ]
+        with self._transaction() as connection:
+            connection.execute(
+                "insert into outcomes values (?, ?, ?, ?, ?, ?, ?)",
+                [trial_id, self._now(), error, *summary],
+            )
+            connection.executemany(
+                "insert into daily_returns values (?, ?, ?)",
+                [(trial_id, day.isoformat(), value) for day, value in returns],
+            )
+
+    def _now(self) -> str:
+        return self._clock().astimezone(UTC).isoformat()
+
+    @contextmanager
+    def _transaction(self) -> Iterator[sqlite3.Connection]:
+        with closing(sqlite3.connect(self._path)) as connection:
+            connection.execute("pragma foreign_keys = on")
+            with connection:  # commits, or rolls back on an error
+                yield connection
+
+
+def daily_returns(result: BacktestResult) -> list[tuple[date, float]]:
+    """Return of each day, the first one against the starting equity."""
+    if not result.equity_curve:
+        raise ValueError("the backtest has no days")
+    returns = []
+    before = result.start_equity_eur
+    for point in result.equity_curve:
+        returns.append((point.time.date(), float(point.equity_eur / before - 1)))
+        before = point.equity_eur
+    return returns
+
+
+def _to_json(value: object) -> str:
+    # Sorted keys, so that equal settings always give equal text.
+    return msgspec.json.encode(value, order="sorted").decode()
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="just trials", description="List all logged backtests.")
+    parser.add_argument("--trials", type=Path, default=Path("data/trials.sqlite"))
+    args = parser.parse_args(argv)
+    if not args.trials.exists():
+        parser.error(f"no trial log at {args.trials}")
+    log = TrialLog(args.trials, clock=_no_clock)
+    for trial in log.trials():
+        print(
+            f"{trial.id:5}  {trial.started_at[:19]}  {trial.data_kind.value:9}"
+            f"  {trial.strategy}  {trial.strategy_settings}  {trial.status}"
+        )
+    print(f"Distinct combinations on real prices: {log.count_combinations()}")
+
+
+def _no_clock() -> datetime:
+    raise RuntimeError("listing trials must not write")
+
+
+if __name__ == "__main__":
+    main()

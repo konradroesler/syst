@@ -19,6 +19,7 @@
           pkgs.just
           pkgs.ruff
           pkgs.curl
+          pkgs.git
         ];
 
         # Use the Python above; never let uv download one (it would not run on NixOS).
