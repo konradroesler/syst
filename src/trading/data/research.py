@@ -11,6 +11,7 @@ from trading.data.store import Store
 # The spec locks 2024-2026 until one variant is chosen. Not a setting, because it is a promise:
 # only `research_unlocked` can lift it, and only Konrad changes that.
 LAST_OPEN_DAY = date(2023, 12, 31)
+LAST_LOCKED_DAY = date(2026, 12, 31)
 
 
 class LockedDataError(Exception):
@@ -31,6 +32,10 @@ class ResearchData:
         if snapshot_id is None:
             raise ValueError("no data yet: run `just download` first")
         return cls(store, snapshot_id, review, unlocked=system.research_unlocked)
+
+    def last_day(self, name: str) -> date | None:
+        """Newest stored day. Safe for locked data, because it reveals no price."""
+        return self._store.last_day(self._files[name])
 
     def series(self, name: str, *, until: date = LAST_OPEN_DAY) -> list[Observation]:
         """Corrected values up to `until`. Later rows are not even read from disk."""

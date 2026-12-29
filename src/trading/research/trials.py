@@ -48,6 +48,13 @@ _TABLES = {
         value real not null,
         primary key (trial_id, day)
     """,
+    # The one opening of the locked years: the check allows a single row.
+    "opening": """
+        id integer primary key check (id = 1),
+        opened_at text not null,
+        strategy text not null,
+        strategy_settings text not null
+    """,
 }
 
 
@@ -107,6 +114,21 @@ class TrialLog:
             raise
         self._finish(trial_id, result=result)
         return result
+
+    def open_locked_years(self, strategy: str, settings: msgspec.Struct) -> None:
+        """Record which strategy the locked years are opened for. Only one is ever allowed.
+
+        Repeating the same one is allowed, so that a crash does not waste the opening.
+        """
+        wanted = (strategy, _to_json(settings))
+        with self._transaction() as connection:
+            row = connection.execute("select strategy, strategy_settings from opening").fetchone()
+            if row is None:
+                connection.execute(
+                    "insert into opening values (1, ?, ?, ?)", [self._now(), *wanted]
+                )
+            elif row != wanted:
+                raise ValueError(f"the locked years were already opened for {row[0]}: {row[1]}")
 
     def trials(self) -> list[LoggedTrial]:
         with self._transaction() as connection:

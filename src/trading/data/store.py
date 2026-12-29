@@ -67,6 +67,10 @@ class Store:
             raise ValueError(f"{path} was changed after it was created")
         return {name: RawFile(**entry) for name, entry in entries.items()}
 
+    def last_day(self, file: RawFile) -> date | None:
+        """Newest day with a value, without returning any value."""
+        return _last_day(self._root / file.path)
+
     def read(self, file: RawFile, *, until: date) -> list[Observation]:
         """Rows up to and including `until`, oldest first. Days without a value are left out."""
         path = self._root / file.path
@@ -79,6 +83,14 @@ class Store:
                 [str(path), until],
             ).fetchall()
         return [Observation(day, close, opening) for day, close, opening in rows]
+
+
+def _last_day(path: Path) -> date | None:
+    with duckdb.connect() as connection:
+        row = connection.execute(
+            "select max(day) from read_parquet(?) where close is not null", [str(path)]
+        ).fetchone()
+    return row[0] if row else None
 
 
 def _snapshot_id(entries: Mapping[str, Mapping[str, str]]) -> str:

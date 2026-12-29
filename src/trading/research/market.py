@@ -50,8 +50,11 @@ class Market:
     overnight_percent: Sequence[Observation]
 
 
-def real_market(data: ResearchData) -> Market:
-    return build_market(data.series, DataKind.REAL, data.snapshot_id)
+def real_market(data: ResearchData, until: date = LAST_OPEN_DAY) -> Market:
+    """Days after LAST_OPEN_DAY are refused by `data` unless research is unlocked."""
+    return build_market(
+        lambda name: data.series(name, until=until), DataKind.REAL, data.snapshot_id
+    )
 
 
 def build_market(
@@ -85,15 +88,15 @@ def build_market(
     )
 
 
-def invented_market(seed: int) -> Market:
+def invented_market(seed: int, until: date = LAST_OPEN_DAY) -> Market:
     """Random prices on the real calendars, built by the same code as the real market."""
-    series = invented_series(seed)
+    series = invented_series(seed, until)
     return build_market(series.__getitem__, DataKind.SYNTHETIC, f"invented_market(seed={seed})")
 
 
-def invented_series(seed: int) -> dict[str, list[Observation]]:
+def invented_series(seed: int, until: date) -> dict[str, list[Observation]]:
     rng = random.Random(seed)
-    days = {name: expected_days(spec, LAST_OPEN_DAY) for name, spec in SERIES.items()}
+    days = {name: expected_days(spec, until) for name, spec in SERIES.items()}
     level = 1000.0
     index, total_return, spy = [], [], []
     for number, day in enumerate(days[SP500]):

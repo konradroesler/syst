@@ -30,6 +30,7 @@ from trading.research.walk_forward import (
 )
 
 MIN_DEFLATED_SHARPE = 0.95
+LOCKED_CRITERION = "5 no loss in 2024-2026"
 
 
 class Status(Enum):
@@ -76,7 +77,9 @@ class ResearchReport:
 
 def research(runner: Runner, variants: Sequence[Variant[Any]]) -> ResearchReport:
     """Run every combination first: the Deflated Sharpe of each variant depends on all of them."""
-    chosen = {variant.name: choose_settings(runner, variant) for variant in variants}
+    chosen = {
+        variant.name: choose_settings(runner, variant, runner.years.test) for variant in variants
+    }
     trial_sharpes = [
         sharpe(_excess(runner, [x for year in runner.years.test for x in runs[year].returns]))
         for variant in variants
@@ -139,7 +142,7 @@ def _variant_report(
                 moved[worst] > 1,
                 f"worst: {worst}, total {moved[worst] - 1:+.1%}",
             ),
-            Criterion("5 no loss in 2024-2026", Status.LOCKED, "not opened yet"),
+            Criterion(LOCKED_CRITERION, Status.LOCKED, "not opened yet"),
         ],
     )
 

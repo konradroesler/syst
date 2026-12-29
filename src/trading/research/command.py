@@ -8,10 +8,11 @@ from typing import Any
 from nautilus_trader.common.component import LiveClock
 
 from trading.config.settings import AccountSettings, SystemSettings, load
-from trading.data.research import ResearchData
+from trading.data.research import LAST_LOCKED_DAY, ResearchData
 from trading.data.review import Review
 from trading.data.store import Store
 from trading.research.code_version import code_version
+from trading.research.locked import check_ready, open_locked_years
 from trading.research.market import invented_market, real_market
 from trading.research.report import format_report, research
 from trading.research.trials import TrialLog
@@ -35,15 +36,24 @@ def research_command(
         action="store_true",
         help="rehearse on invented prices, with a separate trial log",
     )
+    parser.add_argument(
+        "--open-locked",
+        metavar="VARIANT",
+        help="also test this variant on 2024-2026; possible for one variant, once",
+    )
     args = parser.parse_args(argv)
+    if args.open_locked and args.invented:
+        parser.error("--open-locked is only for the real run")
     config: Path = args.config
     system = load(config / "system.toml", SystemSettings)
     clock = LiveClock().utc_now
+    data = None
     if args.invented:
         market, name = invented_market(_INVENTED_SEED), "rehearsal"
     else:
         review = load(config / "data_review.toml", Review)
-        market, name = real_market(ResearchData.latest(Store(args.data), review, system)), "trials"
+        data = ResearchData.latest(Store(args.data), review, system)
+        market, name = real_market(data), "trials"
     runner = Runner(
         market=market,
         account=load(config / "account.toml", AccountSettings),
@@ -51,7 +61,20 @@ def research_command(
         log=TrialLog(args.data / f"{name}.sqlite", clock=clock),
         code=code_version(repositories),
     )
-    text = format_report(research(runner, variants()))
+    tried = variants()
+    if data and args.open_locked:
+        # Before the long run, so that a missing step is reported at once.
+        check_ready(data, system, tried, args.open_locked)
+    report = research(runner, tried)
+    if data and args.open_locked:
+        report = open_locked_years(
+            runner,
+            tried,
+            report,
+            args.open_locked,
+            lambda: real_market(data, until=LAST_LOCKED_DAY),
+        )
+    text = format_report(report)
     print(text)
     args.reports.mkdir(parents=True, exist_ok=True)
     kind = "rehearsal" if args.invented else "report"

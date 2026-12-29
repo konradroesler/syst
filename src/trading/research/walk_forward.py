@@ -1,6 +1,6 @@
 """Run a grid of settings year by year, and choose settings from earlier years only."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from itertools import product
@@ -142,7 +142,9 @@ class Runner:
         )
 
 
-def choose_settings[S: StrategySettings](runner: Runner, variant: Variant[S]) -> dict[int, S]:
+def choose_settings[S: StrategySettings](
+    runner: Runner, variant: Variant[S], test_years: Iterable[int]
+) -> dict[int, S]:
     """For each test year, the settings with the best Sharpe ratio on all earlier years.
 
     On a tie the first combination of the grid wins.
@@ -151,18 +153,11 @@ def choose_settings[S: StrategySettings](runner: Runner, variant: Variant[S]) ->
         (settings, _excess_by_year(runner, runner.run(variant, settings)))
         for settings in variant.combinations()
     ]
-    chosen = {}
-    for test_year in runner.years.test:
 
-        def past_sharpe(
-            candidate: tuple[S, Mapping[int, list[float]]], end: int = test_year
-        ) -> float:
-            return sharpe(
-                [x for year, values in candidate[1].items() if year < end for x in values]
-            )
+    def past_sharpe(by_year: Mapping[int, list[float]], end: int) -> float:
+        return sharpe([x for year, values in by_year.items() if year < end for x in values])
 
-        chosen[test_year] = max(candidates, key=past_sharpe)[0]
-    return chosen
+    return {year: max(candidates, key=lambda c: past_sharpe(c[1], year))[0] for year in test_years}
 
 
 def follow[S: StrategySettings](

@@ -102,10 +102,12 @@ def test_settings_are_chosen_from_earlier_years_only(market: Market, runner: Run
         20: {2008: 0.01, 2009: -0.01, 2010: 0.05, 2011: 0.05, 2012: -0.09},
         50: {2008: -0.01, 2009: -0.01, 2010: -0.01, 2011: -0.01, 2012: 0.50},
     }
-    chosen = {year: s.average_days for year, s in choose_settings(prepared, VARIANT).items()}
+    chosen = {
+        year: s.average_days for year, s in choose_settings(prepared, VARIANT, YEARS.test).items()
+    }
     # 10 is best until 2009, and stays chosen for 2010 although it loses then.
     assert chosen == {2010: 10, 2011: 20, 2012: 20}
-    path = follow(prepared, VARIANT, choose_settings(prepared, VARIANT))
+    path = follow(prepared, VARIANT, choose_settings(prepared, VARIANT, YEARS.test))
     assert [value for _, value in path.returns] == [-0.09, -0.045, 0.05, 0.025, -0.09, -0.045]
 
 

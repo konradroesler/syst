@@ -1,7 +1,7 @@
 # Progress
 
-**Current milestone:** 3, Research
-**Next step:** task 11: one-time opening of the locked years, built and tested with invented data only
+**Current milestone:** 3, Research (built, waiting for acceptance)
+**Next step:** Konrad runs the milestone 3 acceptance test: `just research` in `syst-private`
 
 ## Milestones
 
@@ -28,8 +28,8 @@ Milestone 3. In order; each is one reviewable change with its tests. Tasks 1 to 
 - [x] 8. Walk-forward runner: settings are chosen on past years only and applied to the next year
 - [x] 9. The five pass criteria, and `just research`: one report with pass or fail for each criterion and variant. Criterion 5 shows LOCKED and counts as not passed
 - [x] 10. Run A to D once, by the rules already fixed in the spec
-- [ ] 11. Opening the locked years: allowed for one chosen variant, once, and recorded in the trial log. Built and tested with invented data, not used
-- [ ] 12. Docs: how to add a strategy, how to read the report
+- [x] 11. Opening the locked years: allowed for one chosen variant, once, and recorded in the trial log. Built and tested with invented data, not used
+- [x] 12. Docs: how to add a strategy, how to read the report
 
 Acceptance: `just research` states pass or fail for each criterion.
 
@@ -37,7 +37,7 @@ Not covered: the drawdown and daily-loss limits arrive in milestone 4 and can ch
 
 ## Open questions
 
-- None
+- Rules for opening the locked years that the spec does not state: the variant must have passed criteria 1 to 4, and it keeps the settings chosen on 1999-2023 for all of 2024-2026. Add them to the spec?
 
 ## Decisions
 
@@ -67,7 +67,7 @@ Newest first: date, decision, reason.
 
 Newest first, one or two lines per session: what changed, what is untested.
 
-- 2026-12-29: Milestone 2 accepted by Konrad. Milestone 3 planned, research rules fixed in the spec, trial log built (`just trials`). Tasks 2 to 9 done: engine, price history, metrics, walk-forward, criteria; RSI(2) and `just research` are in `syst-private`. The real run (task 10) is done; its report is in `syst-private`.
+- 2026-12-29: Milestone 2 accepted by Konrad. Milestone 3 planned, research rules fixed in the spec, trial log built (`just trials`). Tasks 2 to 9 done: engine, price history, metrics, walk-forward, criteria; RSI(2) and `just research` are in `syst-private`. The real run (task 10) is done; its report is in `syst-private`. Opening the locked years is built and tested with invented data, never used. Untested: `just download --include-locked`.
 - 2026-12-29: Formula corrected and committed before the repeat test. `just check-simulation` passes: gap +0.02 points a year on 2017-2023, spread 0.92%. Single years are off by up to 4 points in the test period.
 - 2026-12-28: Data storage, checks, downloaders, research lock and simulation test built. `just check-simulation` fails, see open questions. Stored prices run through the engine in a test, but there is no command for it until the trial log exists (milestone 3). Untested: `--include-locked`.
 - 2026-12-28: Milestone 2 planned, spec updated, data packages added. They also work with the `protobuf` version the IBKR extra needs. Untested: any real download.
