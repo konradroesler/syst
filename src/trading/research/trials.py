@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from enum import Enum
 from pathlib import Path
+from typing import Any
 
 import msgspec
 
@@ -149,6 +150,27 @@ class TrialLog:
                 "select day, value from daily_returns where trial_id = ? order by day", [trial_id]
             ).fetchall()
         return [(date.fromisoformat(day), value) for day, value in rows]
+
+    def records(self) -> Iterator[dict[str, Any]]:
+        """Every trial with everything stored about it, oldest first."""
+        for trial in self.trials():
+            with self._transaction() as connection:
+                connection.row_factory = sqlite3.Row
+                row = connection.execute("select * from trials where id = ?", [trial.id])
+                outcome = connection.execute(
+                    "select * from outcomes where trial_id = ?", [trial.id]
+                ).fetchone()
+                yield {
+                    "trial": dict(row.fetchone()),
+                    "outcome": dict(outcome) if outcome else None,
+                    "returns": [
+                        list(item)
+                        for item in connection.execute(
+                            "select day, value from daily_returns where trial_id = ? order by day",
+                            [trial.id],
+                        )
+                    ],
+                }
 
     def count_combinations(self, kind: DataKind = DataKind.REAL) -> int:
         """Distinct strategies and settings, for the Deflated Sharpe. Failed runs count too."""

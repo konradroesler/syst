@@ -14,7 +14,8 @@ from trading.data.store import Store
 from trading.research.code_version import code_version
 from trading.research.locked import check_ready, open_locked_years
 from trading.research.market import invented_market, real_market
-from trading.research.report import format_report, research
+from trading.research.report import ResearchReport, format_report, research
+from trading.research.trial_export import export_trials
 from trading.research.trials import TrialLog
 from trading.research.walk_forward import Runner, Variant
 
@@ -31,6 +32,11 @@ def research_command(
     parser.add_argument("--config", type=Path, required=True, help="account and system settings")
     parser.add_argument("--data", type=Path, required=True, help="data directory")
     parser.add_argument("--reports", type=Path, required=True, help="where to save the report")
+    parser.add_argument(
+        "--trial-export",
+        type=Path,
+        help="folder in the private repository for a copy of every logged trial",
+    )
     parser.add_argument(
         "--invented",
         action="store_true",
@@ -61,19 +67,14 @@ def research_command(
         log=TrialLog(args.data / f"{name}.sqlite", clock=clock),
         code=code_version(repositories),
     )
-    tried = variants()
-    if data and args.open_locked:
-        # Before the long run, so that a missing step is reported at once.
-        check_ready(data, system, tried, args.open_locked)
-    report = research(runner, tried)
-    if data and args.open_locked:
-        report = open_locked_years(
-            runner,
-            tried,
-            report,
-            args.open_locked,
-            lambda: real_market(data, until=LAST_LOCKED_DAY),
-        )
+    if args.trial_export and not args.invented:
+        # Before the run, this notices a trial log that was lost or replaced.
+        export_trials(runner.log, args.trial_export)
+    try:
+        report = _run(runner, variants(), data, system, args.open_locked)
+    finally:
+        if args.trial_export and not args.invented:
+            export_trials(runner.log, args.trial_export)  # a failed run counts too
     text = format_report(report)
     print(text)
     args.reports.mkdir(parents=True, exist_ok=True)
@@ -82,3 +83,21 @@ def research_command(
     with path.open("x", encoding="utf-8") as file:
         file.write(text + "\n")
     print(f"\nSaved to {path}")
+
+
+def _run(
+    runner: Runner,
+    tried: Sequence[Variant[Any]],
+    data: ResearchData | None,
+    system: SystemSettings,
+    to_open: str | None,
+) -> ResearchReport:
+    if data and to_open:
+        # Before the long run, so that a missing step is reported at once.
+        check_ready(data, system, tried, to_open)
+    report = research(runner, tried)
+    if data and to_open:
+        report = open_locked_years(
+            runner, tried, report, to_open, lambda: real_market(data, until=LAST_LOCKED_DAY)
+        )
+    return report

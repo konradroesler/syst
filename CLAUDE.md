@@ -83,10 +83,11 @@ Changes to `risk/`, `execution/`, `approval/` or any risk default need a failing
 
 Read `docs/strategies.md` and `docs/research.md` first. Strategy code, grids and results belong in `syst-private`.
 
-1. Write down the idea, its economic reason, exact rules and grid. Konrad agrees before any real run.
+1. Write down the idea, its economic reason, exact rules and grid in `syst-private/notes/<batch>.md`. Konrad agrees, and it is committed, before any real run.
 2. Build it in `syst-private` with tests, commit, and rehearse on invented prices (`just rehearse`).
 3. Remind Konrad to back up `data/trials.sqlite`: losing it loses the trial count.
 4. Do one real run (`just research`) and report pass or fail for each criterion. Do not adjust and rerun.
+5. Commit the report together with the trial export in `syst-private/trials/`.
 
 - Test few ideas, each with about 10 combinations or fewer. The trial log is shared by all strategies, and more trials generally raise the bar for the Deflated Sharpe.
 - 2007-2023 is no longer unseen. Say so when an idea is inspired by earlier results: the log cannot correct for that.

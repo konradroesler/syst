@@ -14,6 +14,11 @@ Rehearse first. A real run needs committed code in all repositories, and stops o
 **Back up `data/trials.sqlite`.** It is not in git. Without it the number of trials is lost, and
 the Deflated Sharpe would look better than it is. `just trials` lists its content.
 
+With `--trial-export <folder>`, every real run also copies each trial to a text file: settings, code
+version, data, result and daily returns. Keep the folder in the private repository and commit it
+with the report. Before each real run the files are compared with the log, so a run stops if the
+log was lost or changed.
+
 ## How a run works
 
 1. Every combination of the grid runs through every year since 1999. Each year starts with the
