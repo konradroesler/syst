@@ -17,3 +17,11 @@ max_effective_exposure = 2.0
 # Smallest entry, in EUR. 0 or more. Exits are never blocked by it.
 # Below about EUR 400 the minimum commission costs too much of the trade.
 min_order_eur = 400
+
+# Loss from the highest value at which everything is sold, as a fraction. Range 0.01-0.5.
+# Entries stay blocked until you reset it. Prices are checked once a day, so the real loss can
+# be larger.
+max_drawdown = 0.20
+
+# Loss in one day that blocks entries in the next run, as a fraction. Range 0.01-0.2.
+daily_loss_block = 0.05

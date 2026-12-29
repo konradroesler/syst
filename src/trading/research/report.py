@@ -187,7 +187,7 @@ def format_report(report: ResearchReport) -> str:
     lines += [
         "",
         "Sharpe is measured above the euro overnight rate. Uninvested cash earns nothing.",
-        "The drawdown and daily-loss limits of milestone 4 are not part of these results.",
+        "After the drawdown limit is hit, the account stays in cash until the end of the year.",
     ]
     return "\n".join(lines)
 

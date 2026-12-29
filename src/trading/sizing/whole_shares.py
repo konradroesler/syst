@@ -13,6 +13,7 @@ class SizingRules:
     vol_window_days: int
     resize_open_positions: bool
     entry_limit_offset: Decimal  # fraction above the last close
+    exit_limit_offset: Decimal = Decimal("0.03")  # fraction below; no effect in a backtest
 
 
 def whole_share_target(

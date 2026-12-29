@@ -22,3 +22,7 @@ resize_open_positions = false
 # Highest price for an entry, as a fraction above the last close. Range 0-0.05.
 # An entry that opens above it is cancelled.
 entry_limit_offset = 0.01
+
+# Lowest price for an exit, as a fraction below the last close. Range 0-0.1. Default 0.03.
+# If it is not filled in time, the exit becomes a market order.
+exit_limit_offset = 0.03

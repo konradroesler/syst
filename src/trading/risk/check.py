@@ -22,6 +22,16 @@ class RiskLimits:
     max_gross_weight: Decimal
     max_effective_exposure: Decimal
     min_order_eur: Decimal
+    max_drawdown: Decimal
+    daily_loss_block: Decimal
+
+
+@dataclass(frozen=True)
+class Restrictions:
+    """What is forbidden today, whatever the strategy wants."""
+
+    exit_all: bool = False  # the drawdown limit was hit
+    block_entries: str | None = None  # the rule that blocks them
 
 
 @dataclass(frozen=True)
@@ -33,6 +43,9 @@ class RiskDecision:
     rule: str
 
 
+NO_RESTRICTIONS = Restrictions()
+
+
 def check_targets(
     *,
     targets: Mapping[str, int],
@@ -41,6 +54,7 @@ def check_targets(
     leverage: Mapping[str, Decimal],
     equity: Decimal,
     limits: RiskLimits,
+    restricted: Restrictions = NO_RESTRICTIONS,
 ) -> dict[str, RiskDecision]:
     """Check target positions (whole shares, signed) for the whole portfolio at once."""
     missing = [name for name, shares in current.items() if shares != 0 and name not in targets]
@@ -52,6 +66,12 @@ def check_targets(
 
     shares = dict(targets)
     rules = dict.fromkeys(targets, "within limits")
+
+    for name, target in targets.items():
+        allowed_shares = _restrict(target, current.get(name, 0), restricted)
+        if allowed_shares != target:
+            shares[name] = allowed_shares
+            rules[name] = restricted.block_entries or "max_drawdown"
 
     if not limits.allow_short:
         for name, target in shares.items():
@@ -79,8 +99,7 @@ def check_targets(
 
     for name, target in shares.items():
         held = current.get(name, 0)
-        # What remains after the exit part of the order. Changing sides closes to zero first.
-        base = held if held * target > 0 else 0
+        base = _kept(target, held)
         added = abs(target) - abs(base)
         if added > 0 and added * prices[name] < limits.min_order_eur:
             shares[name] = base
@@ -94,6 +113,19 @@ def check_targets(
         )
         for name in targets
     }
+
+
+def _restrict(target: int, held: int, restricted: Restrictions) -> int:
+    if restricted.exit_all:
+        return 0
+    if restricted.block_entries and abs(target) > abs(_kept(target, held)):
+        return _kept(target, held)
+    return target
+
+
+def _kept(target: int, held: int) -> int:
+    """What remains after the exit part of an order. Changing sides closes to zero first."""
+    return held if held * target > 0 else 0
 
 
 def _outcome(requested: int, allowed: int, held: int) -> Outcome:

@@ -22,6 +22,7 @@ from trading.config.settings import AccountSettings, SystemSettings
 from trading.data.daily_prices import NEW_YORK, DailyPrice
 from trading.data.series import Observation
 from trading.execution.costs import order_cost_eur
+from trading.execution.decision import Rules
 from trading.execution.pipeline import EquityPoint, Pipeline
 from trading.sizing.whole_shares import SizingRules
 from trading.strategy.base import Strategy
@@ -106,16 +107,20 @@ def run_backtest(
         ]
     openings = [_opening_trade(traded, p) for p in prices if p.session.open_on(p.day) >= first_open]
     pipeline = Pipeline(
-        strategy=strategy,
+        rules=Rules(
+            strategy=strategy,
+            sizing=sizing,
+            limits=account.risk_limits(),
+            cost=lambda notional: order_cost_eur(notional, system),
+            traded=symbol,
+            leverage=leverage_factor,
+            price_decimals=price_decimals,
+        ),
         approver=BacktestApprover(),
-        limits=account.risk_limits(),
-        sizing=sizing,
-        cost=lambda notional: order_cost_eur(notional, system),
-        traded=symbol,
         instrument=traded,
-        leverage=leverage_factor,
         bar_types=bar_types,
         history=history,
+        start_equity=Decimal(account.capital_cap_eur),
     )
 
     engine = BacktestEngine(BacktestEngineConfig(logging=LoggingConfig(bypass_logging=True)))

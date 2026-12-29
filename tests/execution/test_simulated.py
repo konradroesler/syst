@@ -257,3 +257,34 @@ def test_stored_prices_run_through_the_engine(tmp_path: Path) -> None:
     (fill,) = result.fills
     assert (fill.quantity, fill.price) == (400, Decimal("1.1281"))
     assert len(result.equity_curve) == 2  # the locked day never reaches the engine
+
+
+def test_drawdown_sells_everything_and_blocks_entries_for_the_rest_of_the_run() -> None:
+    # 18 shares at 50; at 38 the account is down 21.8%.
+    prices = flat_days((50, 50), (50, 50), (50, 38), (39, 60), (60, 60), (60, 60))
+    result = run(prices, Always(0.95), sizing=replace(WIDE, resize_open_positions=False))
+    assert [(fill.quantity, fill.price) for fill in result.fills] == [
+        (18, Decimal(50)),
+        (-18, Decimal(39)),
+    ]
+
+
+class Steps:
+    """A given weight for each day."""
+
+    def __init__(self, *weights: float) -> None:
+        self._weights = weights
+
+    def decide(
+        self, closes: Mapping[str, Sequence[float]], positions: Mapping[str, int]
+    ) -> Decision:
+        return Decision({"EXAMPLE": self._weights[len(closes["EXAMPLE"]) - 1]}, "step")
+
+
+def test_daily_loss_blocks_entries_for_one_run_only() -> None:
+    # 9 shares lose 3 EUR each on the third day: 2.7% of the account.
+    prices = flat_days((50, 50), (50, 50), (50, 47), (47, 47), (47, 47))
+    account = msgspec.structs.replace(ACCOUNT, daily_loss_block=0.02)
+    result = run(prices, Steps(0.45, 0.45, 0.95, 0.95, 0.95), account)
+    # It wants more on the 8th already, but may only buy on the 9th.
+    assert [f.time.date().day for f in result.fills if f.quantity > 0] == [6, 9]

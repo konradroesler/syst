@@ -120,7 +120,7 @@ class TrialLog:
 
         Repeating the same one is allowed, so that a crash does not waste the opening.
         """
-        wanted = (strategy, _to_json(settings))
+        wanted = (strategy, settings_text(settings))
         with self._transaction() as connection:
             row = connection.execute("select strategy, strategy_settings from opening").fetchone()
             if row is None:
@@ -169,7 +169,7 @@ class TrialLog:
                 [
                     self._now(),
                     trial.strategy,
-                    _to_json(trial.strategy_settings),
+                    settings_text(trial.strategy_settings),
                     _to_json(dict(trial.environment)),
                     trial.data_kind.value,
                     trial.data_id,
@@ -220,6 +220,19 @@ class TrialLog:
             connection.execute("pragma foreign_keys = on")
             with connection:  # commits, or rolls back on an error
                 yield connection
+
+
+def settings_text(settings: msgspec.Struct) -> str:
+    """Identifies a combination. Settings at their default are left out.
+
+    So a setting that is added later, with a default that changes nothing, does not turn an
+    already counted combination into a new one.
+    """
+    values = msgspec.to_builtins(settings)
+    for field in msgspec.structs.fields(settings):
+        if getattr(settings, field.name) == field.default:
+            del values[field.encode_name]
+    return _to_json(values)
 
 
 def _to_json(value: object) -> str:

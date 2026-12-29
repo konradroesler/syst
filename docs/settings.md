@@ -31,6 +31,8 @@ slippage_rate x value`, rounded up to a cent.
 | `max_gross_weight` | 1.0 | fraction of equity | 0 to 1 | Above 1 would mean borrowing |
 | `max_effective_exposure` | 2.0 | fraction of equity | 0 to 3 | Gross weight times leverage factor |
 | `min_order_eur` | 400 | EUR | 0 or more | Avoids entries that mostly pay commission |
+| `max_drawdown` | 0.20 | fraction below the highest value | 0.01 to 0.5 | Sells everything; entries stay blocked until you reset it |
+| `daily_loss_block` | 0.05 | fraction in one day | 0.01 to 0.2 | Blocks entries in the next run |
 
 `min_order_eur` applies to anything that enlarges a position, never to exits. Small daily top-ups
 of an existing position are therefore skipped too.
@@ -43,6 +45,7 @@ of an existing position are therefore skipped too.
 | `vol_window` | 20 | trading days | 10 to 250 | Days used to measure volatility |
 | `resize_open_positions` | false | | true, false | Off: small daily adjustments each cost the minimum commission |
 | `entry_limit_offset` | 0.01 | fraction above the last close | 0 to 0.05 | An entry that opens above it is cancelled |
+| `exit_limit_offset` | 0.03 | fraction below the last close | 0 to 0.1 | Unfilled exits become market orders. May be left out |
 
 ## `strategies/example.toml`
 

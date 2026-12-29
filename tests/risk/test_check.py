@@ -9,6 +9,8 @@ LIMITS = RiskLimits(
     max_gross_weight=Decimal("1.0"),
     max_effective_exposure=Decimal("2.0"),
     min_order_eur=Decimal("400"),
+    max_drawdown=Decimal("0.2"),
+    daily_loss_block=Decimal("0.05"),
 )
 EQUITY = Decimal(1000)
 
@@ -112,5 +114,7 @@ def test_changing_sides_still_closes_when_the_new_side_is_too_small() -> None:
         max_gross_weight=Decimal(1),
         max_effective_exposure=Decimal(2),
         min_order_eur=Decimal(400),
+        max_drawdown=Decimal("0.2"),
+        daily_loss_block=Decimal("0.05"),
     )
     assert check_one(-5, current=50, limits=limits) == (0, Outcome.REDUCED, "min_order_eur")

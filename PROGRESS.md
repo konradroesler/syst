@@ -1,7 +1,7 @@
 # Progress
 
 **Current milestone:** 4, Risk, approval, ledger
-**Next step:** milestone 4, task 1: how the daily run executes orders
+**Next step:** milestone 4, task 3: the ledger
 
 ## Milestones
 
@@ -18,14 +18,14 @@ A milestone is ticked only after Konrad has run its acceptance test.
 
 Milestone 4. In order; each is one reviewable change. Everything in `risk/`, `approval/` and `execution/` starts with a failing test. No real broker and no real money: orders go to a simulated broker.
 
-- [ ] 1. Decide how the daily run executes orders: try NautilusTrader's live node with its simulated execution, including restart, reconciliation and order queries. Use it if it covers the risk table, otherwise put a small broker interface around it. Write down the decision
+- [x] 1. Decide how the daily run executes orders: try NautilusTrader's live node with its simulated execution, including restart, reconciliation and order queries. Use it if it covers the risk table, otherwise put a small broker interface around it. Write down the decision
 - [ ] 2. One shared function for a day's decision (strategy, sizing, risk), used by the backtest and the daily run. Test: replaying a day gives the same orders
 - [ ] 3. Ledger in SQLite: append-only events for decisions, proposals, answers, orders, fills, deposits, freezes; positions and cash are derived from them
 - [ ] 4. Simulated broker that can fail on request: lost connection, unknown order status, duplicate message, partial fill, wrong position
 - [ ] 5. Orders that cannot be sent twice: the intention is written to the ledger first, with a fixed order ID; after a restart or disconnect the broker is asked before anything else
 - [ ] 6. Reconciliation of ledger and broker, before and after trading. A difference freezes the system
 - [ ] 7. Freeze: survives restarts, stops all orders including automatic exits, and is lifted only by Konrad after reconciliation succeeds
-- [ ] 8. Drawdown and daily-loss limits, with deposits and withdrawals excluded; the same code in the backtest
+- [x] 8. Drawdown and daily-loss limits, with deposits and withdrawals excluded; the same code in the backtest
 - [ ] 9. Approval rules without Telegram: expiry of entries, reminders and automatic exits, each approval valid once and only for the exact order; the risk check runs again before sending
 - [ ] 10. Telegram: proposals with buttons, `/stop`, `/resume`, alerts and the daily summary; accepts one account only. Tests use a fake server
 - [ ] 11. The daily run from 08:00 to 09:45 with an injected clock: late start, missed days, failed data check, software error. The time and approval settings of the spec
@@ -44,6 +44,7 @@ Not covered: IBKR, the systemd timer, backups and the weekly dummy strategy come
 
 Newest first: date, decision, reason.
 
+- 2026-12-29: The daily run uses a small broker interface instead of NautilusTrader's live node. Its sandbox client always reports no orders, fills and positions and forgets everything on restart, so unknown orders and reconciliation could not be tested. Its live engine can also create orders to align positions, which the spec forbids. IBKR goes behind the same interface in milestone 5
 - 2026-12-29: Drawdown exits cannot be rejected; backtests stay out for the rest of the test year; deposits are recorded by command; own Telegram client on the standard library; an unreachable Telegram counts as no answer
 - 2026-12-29: Only a variant that passed criteria 1 to 4 may open the locked years, with its settings from 1999-2023
 - 2026-12-29: Position size is kept after entry, entries above their limit are cancelled, criterion 4 moves only grid settings, and benchmarks buy once. In the spec before the real run

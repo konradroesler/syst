@@ -1,9 +1,9 @@
 """Connects the pipeline stages to NautilusTrader's event engine."""
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from decimal import ROUND_DOWN, Decimal
+from decimal import Decimal
 
 from nautilus_trader.model.currencies import EUR
 from nautilus_trader.model.data import Bar, BarType, TradeTick
@@ -14,10 +14,8 @@ from nautilus_trader.model.objects import Price, Quantity
 from nautilus_trader.trading.strategy import Strategy as NautilusStrategy
 
 from trading.approval.base import Answer, Approver, ProposedOrder
-from trading.risk.check import RiskLimits, check_targets
-from trading.sizing.volatility import scale_weight, yearly_volatility
-from trading.sizing.whole_shares import SizingRules, affordable_shares, whole_share_target
-from trading.strategy.base import Strategy
+from trading.execution.decision import DayDecision, Rules, decide_day
+from trading.risk.losses import AccountValue, measure_losses, restrictions
 
 
 @dataclass(frozen=True)
@@ -37,29 +35,22 @@ class Pipeline(NautilusStrategy):
     def __init__(
         self,
         *,
-        strategy: Strategy,
+        rules: Rules,
         approver: Approver,
-        limits: RiskLimits,
-        sizing: SizingRules,
-        cost: Callable[[Decimal], Decimal],
-        traded: str,
         instrument: Instrument,
-        leverage: Decimal,
         bar_types: Mapping[str, BarType],
         history: Mapping[str, Sequence[float]],
+        start_equity: Decimal,
     ) -> None:
         """`bar_types` has one entry per series, `history` the closes before the first bar."""
         super().__init__()
-        self._strategy = strategy
+        self._rules = rules
         self._approver = approver
-        self._limits = limits
-        self._sizing = sizing
-        self._cost = cost
-        self._traded = traded
         self._instrument = instrument
-        self._leverage = leverage
         self._names = {bar_type: name for name, bar_type in bar_types.items()}
         self._closes = {name: list(history[name]) for name in bar_types}
+        self._values = [AccountValue(start_equity)]
+        self._drawdown_hit = False
         self.equity_curve: list[EquityPoint] = []
 
     def on_start(self) -> None:
@@ -70,82 +61,55 @@ class Pipeline(NautilusStrategy):
     def on_bar(self, bar: Bar) -> None:
         name = self._names[bar.bar_type]
         self._closes[name].append(float(bar.close))
-        if name == self._traded:
-            self.equity_curve.append(EquityPoint(self.clock.utc_now(), self._equity()))
+        if name == self._rules.traded:
+            equity = self._cash() + self._shares() * Decimal(str(self._closes[name][-1]))
+            self.equity_curve.append(EquityPoint(self.clock.utc_now(), equity))
+            self._values.append(AccountValue(equity))
 
     def on_trade_tick(self, tick: TradeTick) -> None:
         if all(self._closes.values()):
             self._run_day()
 
     def _run_day(self) -> None:
-        name = self._traded
-        held = self._shares()
-        equity = self._equity()
-        close = self._last_close()
-
-        decision = self._strategy.decide(self._closes, {name: held})
-        unknown = set(decision.weights) - {name}
-        if unknown:
-            raise ValueError(f"the strategy wants to hold {unknown}, but only {name} is traded")
-        target = self._size(decision.weights.get(name, 0.0), held, equity)
-        result = check_targets(
-            targets={name: target},
-            current={name: held},
-            prices={name: close},
-            leverage={name: self._leverage},
-            equity=equity,
-            limits=self._limits,
-        )[name]
-        quantity = result.shares - held
-        if quantity == 0:
-            return
-        order = ProposedOrder(name, quantity, f"{decision.reason}; risk: {result.rule}")
-        if self._approver.ask(order) is Answer.APPROVED:
-            self._send(order, is_entry=abs(result.shares) > abs(held))
-
-    def _size(self, weight: float, held: int, equity: Decimal) -> int:
-        rules = self._sizing
-        if rules.vol_target is not None and (held == 0 or rules.resize_open_positions):
-            volatility = yearly_volatility(self._closes[self._traded], rules.vol_window_days)
-            weight = scale_weight(weight, volatility, target=rules.vol_target)
-        # A purchase may cost up to its limit, so that is the price to size with.
-        limit = self._entry_limit()
-        target = whole_share_target(
-            weight, price=limit, equity=equity, held=held, resize=rules.resize_open_positions
+        restricted = restrictions(
+            measure_losses(self._values),
+            self._rules.limits,
+            drawdown_already_hit=self._drawdown_hit,
         )
-        if target > max(held, 0):
-            target = min(target, held + affordable_shares(self._cash(), limit, self._cost))
-        return target
+        # Nobody can reset it in a backtest, so it stays until the end of the run.
+        self._drawdown_hit = restricted.exit_all
+        decision = decide_day(
+            self._rules, self._closes, held=self._shares(), cash=self._cash(), restricted=restricted
+        )
+        if decision.quantity == 0:
+            return
+        order = ProposedOrder(
+            self._rules.traded, decision.quantity, f"{decision.reason}; risk: {decision.rule}"
+        )
+        if self._approver.ask(order) is Answer.APPROVED:
+            self._send(decision)
 
-    def _send(self, order: ProposedOrder, *, is_entry: bool) -> None:
+    def _send(self, decision: DayDecision) -> None:
         """Long entries are limit orders, filled at the open or cancelled. The rest must go out.
 
         An exit is a limit order too in live trading, but turns into a market order when it is
         not filled, so with daily prices both end at the opening price.
         """
-        side = OrderSide.BUY if order.quantity > 0 else OrderSide.SELL
-        quantity = Quantity.from_int(abs(order.quantity))
-        if is_entry and side == OrderSide.BUY:
-            nautilus_order = self.order_factory.limit(
+        side = OrderSide.BUY if decision.quantity > 0 else OrderSide.SELL
+        quantity = Quantity.from_int(abs(decision.quantity))
+        if decision.is_entry and side == OrderSide.BUY:
+            order = self.order_factory.limit(
                 instrument_id=self._instrument.id,
                 order_side=side,
                 quantity=quantity,
-                price=Price(self._entry_limit(), self._instrument.price_precision),
+                price=Price(decision.limit_price, self._instrument.price_precision),
                 time_in_force=TimeInForce.IOC,
             )
         else:
-            nautilus_order = self.order_factory.market(
+            order = self.order_factory.market(
                 instrument_id=self._instrument.id, order_side=side, quantity=quantity
             )
-        self.submit_order(nautilus_order)
-
-    def _entry_limit(self) -> Decimal:
-        tick = Decimal(1).scaleb(-self._instrument.price_precision)
-        limit = self._last_close() * (1 + self._sizing.entry_limit_offset)
-        return limit.quantize(tick, rounding=ROUND_DOWN)
-
-    def _last_close(self) -> Decimal:
-        return Decimal(str(self._closes[self._traded][-1]))
+        self.submit_order(order)
 
     def _shares(self) -> int:
         return int(self.portfolio.net_position(self._instrument.id))
@@ -154,9 +118,6 @@ class Pipeline(NautilusStrategy):
         account = self.portfolio.account(self._instrument.id.venue)
         cash: Decimal = account.balance_total(EUR).as_decimal()
         return cash
-
-    def _equity(self) -> Decimal:
-        return self._cash() + self._shares() * self._last_close()
 
     # An order that does not go through means our own checks missed something. Stop the run.
     def on_order_denied(self, event: OrderDenied) -> None:

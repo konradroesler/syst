@@ -12,7 +12,7 @@ import pytest
 
 from trading.research.code_version import CodeVersion, code_version
 from trading.research.run import Run
-from trading.research.trials import DataKind, Trial, TrialLog
+from trading.research.trials import DataKind, Trial, TrialLog, settings_text
 
 
 class Settings(msgspec.Struct, frozen=True):
@@ -157,3 +157,19 @@ def test_code_version_notices_changed_and_new_files(tmp_path: Path) -> None:
 def test_missing_repository_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(OSError, match="git"):
         code_version({"none": tmp_path / "none"})
+
+
+class LaterSettings(msgspec.Struct, frozen=True):
+    """The same settings after one with a default was added."""
+
+    average_days: int
+    target_weight: float
+    added: float = 0.03
+
+
+def test_a_setting_added_later_does_not_change_old_combinations() -> None:
+    old = settings_text(Settings(average_days=20, target_weight=0.5))
+    # As if read from a file, so equal but not the same object.
+    same = LaterSettings(average_days=20, target_weight=0.5, added=float("0.03"))
+    assert settings_text(same) == old
+    assert settings_text(msgspec.structs.replace(same, added=0.05)) != old

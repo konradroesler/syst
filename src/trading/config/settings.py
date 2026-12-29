@@ -45,6 +45,8 @@ class AccountSettings(_Settings, frozen=True):
     max_gross_weight: Annotated[float, Meta(ge=0, le=1)]
     max_effective_exposure: Annotated[float, Meta(ge=0, le=3)]
     min_order_eur: Annotated[int, Meta(ge=0)]
+    max_drawdown: Annotated[float, Meta(ge=0.01, le=0.5)]
+    daily_loss_block: Annotated[float, Meta(ge=0.01, le=0.2)]
 
     def risk_limits(self) -> RiskLimits:
         return RiskLimits(
@@ -52,16 +54,21 @@ class AccountSettings(_Settings, frozen=True):
             max_gross_weight=to_decimal(self.max_gross_weight),
             max_effective_exposure=to_decimal(self.max_effective_exposure),
             min_order_eur=Decimal(self.min_order_eur),
+            max_drawdown=to_decimal(self.max_drawdown),
+            daily_loss_block=to_decimal(self.daily_loss_block),
         )
 
 
-class StrategySettings(_Settings, frozen=True):
+class StrategySettings(_Settings, frozen=True, kw_only=True):
     """Settings that every strategy has. A strategy adds its own in a subclass."""
 
     vol_target: Annotated[float, Meta(ge=0.01, le=0.6)]
     vol_window: Annotated[int, Meta(ge=10, le=250)]
     resize_open_positions: bool
     entry_limit_offset: Annotated[float, Meta(ge=0, le=0.05)]
+    # The only setting with a default, because it does not affect backtests. The trial log leaves
+    # defaults out, so combinations logged before it existed are not counted twice.
+    exit_limit_offset: Annotated[float, Meta(ge=0, le=0.1)] = 0.03
 
     def sizing_rules(self) -> SizingRules:
         return SizingRules(
@@ -69,6 +76,7 @@ class StrategySettings(_Settings, frozen=True):
             vol_window_days=self.vol_window,
             resize_open_positions=self.resize_open_positions,
             entry_limit_offset=to_decimal(self.entry_limit_offset),
+            exit_limit_offset=to_decimal(self.exit_limit_offset),
         )
 
 
